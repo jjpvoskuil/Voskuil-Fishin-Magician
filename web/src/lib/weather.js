@@ -87,8 +87,16 @@ export function pressureTrendHpaPer24h(bundle, atTime) {
   return pNow - pPrev;
 }
 
+// New app (12-01): when the Army Corps' daily dam water temp is a fair reading of the lake (lake mixed, lib/corpslive.js),
+// App sets an override so every screen and the day scores use it instead of the air-temp estimate. Tests never set it.
+let WATER_OVERRIDE = null;
+export function setWaterTempOverride(fn) { WATER_OVERRIDE = fn; }
+export function waterTempOverride(d) { try { return WATER_OVERRIDE ? WATER_OVERRIDE(String(d).slice(0, 10)) : null; } catch { return null; } }
+
 /** Surface water temperature estimate (°F): recent air highs blended with a seasonal curve. */
 export function estimateWaterTempF(bundle, d, doy = dayOfYear(d)) {
+  const ov = waterTempOverride(d);
+  if (ov != null) return ov;
   const times = (bundle.daily.time || []).map((t) => dateOf(parseIso(t)));
   const highs = bundle.daily.temperature_2m_max || [];
   const start = addDays(d, -WATER_TEMP_TREND_PAST_DAYS);

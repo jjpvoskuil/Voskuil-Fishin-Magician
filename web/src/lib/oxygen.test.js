@@ -45,14 +45,14 @@ test("lure advice: deep baits demoted below the floor, notes, fish-depth caveat"
   const { LURE_PROFILES, recommend } = await import("./lures.js");
   const upLake = { lat: 37.350833, lon: -86.081389 }, dam = { lat: 37.2792, lon: -86.2469 };
   const oxUp = lureOxygenLimit("2027-07-20", null, upLake), oxDam = lureOxygenLimit("2027-07-20", null, dam);
-  assert.equal(oxDam.limit_ft, 17); assert.equal(oxUp.limit_ft, 12);
+  assert.equal(oxDam.limit_ft, 17); assert.equal(oxUp.limit_ft, 15); // Corps stations, late July: 10 mi up ≈ 0.84 × the dam
   const rec = recommend({ season: "summer_peak", water_temp_f: 84, segment_name: "Midday", pressure_trend_24h: 0, structure_type: "Main-lake point" });
   assert.ok(rec.first_choice.some((b) => b.key === "deep_diving_crankbait"));
   const r = applyOxygen(rec, oxUp, LURE_PROFILES, 25);
-  assert.ok(!r.first_choice.some((b) => b.key === "deep_diving_crankbait")); // 15-25 ft runs below a 12 ft floor
+  assert.ok(!r.first_choice.some((b) => b.key === "deep_diving_crankbait")); // 15-25 ft runs at/below a 15 ft floor
   assert.equal(r.second_choice[r.second_choice.length - 1].key === "deep_diving_crankbait" || r.second_choice.some((b) => b.key === "deep_diving_crankbait"), true);
   assert.match(r.second_choice.find((b) => b.key === "deep_diving_crankbait").oxygen, /^⚠️ Runs 15–25 ft/);
-  assert.match(r.rationale[0], /around 12 ft at this spot \(~10 mi up/);
+  assert.match(r.rationale[0], /around 15 ft at this spot \(~10 mi up/);
   assert.match(r.rationale[1], /marking fish around 25 ft, below/);
   const d = applyOxygen(rec, oxDam, LURE_PROFILES, null);
   assert.ok(d.first_choice.some((b) => b.key === "deep_diving_crankbait")); // spans the 17 ft floor: kept, with a note
@@ -60,4 +60,19 @@ test("lure advice: deep baits demoted below the floor, notes, fish-depth caveat"
   assert.equal(applyOxygen(rec, lureOxygenLimit("2027-01-10"), LURE_PROFILES), rec); // winter: unchanged
   const turn = lureOxygenLimit("2026-11-18", parseDamProfile(real), dam);
   assert.equal(turn.kind, "low"); assert.equal(turn.limit_ft, 38);
+});
+
+test("Corps up-lake stations: floor ratio, clarity, temp at depth", async () => {
+  const C = await import("./corpsclim.js");
+  assert.equal(C.typicalFloor("2027-08-05", 0).floor_ft, 16.9);
+  assert.equal(C.typicalFloor("2027-08-05", 10.4).floor_ft, 11.9);
+  assert.equal(C.typicalFloor("2027-08-05", 6.8).floor_ft, 12.8);   // between 5.4 (13.1) and 10.4 (11.9)
+  assert.equal(C.typicalFloor("2027-01-10", 5).floor_ft, null);                   // winter: no floor
+  assert.equal(C.typicalFloor("2027-06-10", 10.4).floor_ft, 15.8);                // top station fine to its bottom in June → next station down
+  assert.equal(C.typicalClarity("2027-09-05", 0).secchi_ft, 8.7);
+  assert.equal(C.typicalClarity("2027-09-05", 10.4).secchi_ft, 2.3);
+  assert.equal(C.typicalClarity("2027-01-10", 0).secchi_ft, null);
+  assert.equal(C.clarityWords(2.3), (await import("./onwater.js")).visibilityBand(2.3).label);
+  assert.ok(C.typicalTempAt("2027-08-05", 0, 0) - C.typicalTempAt("2027-08-05", 0, 30) > 8); // layered in August
+  assert.equal(uplakeFloorFt(17.1, 10.4), 11.5); // no date → old August pattern
 });

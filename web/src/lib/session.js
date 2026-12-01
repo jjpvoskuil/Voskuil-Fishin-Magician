@@ -8,7 +8,7 @@ import { cloudProxyForLightCondition, lightConditionForCloudPct, precipitationOp
   resolveWaterClarity, windBand, windDirectionForDegrees, windMphForBand } from "./onwater.js";
 import { dayOfYear, dateOf, isoNaive, parseIso, parts } from "./py.js";
 import { manualSegmentScore, realtimeContextFromBundle, seasonStage, segmentTimeRanges, SEGMENTS } from "./scoring.js";
-import { estimateWaterTempF, hourlyRowsForDate } from "./weather.js";
+import { estimateWaterTempF, hourlyRowsForDate, waterTempOverride } from "./weather.js";
 import { parseConditions } from "./calibration.js";
 import { LURE_PROFILES } from "./lures.js";
 import { isBaitStyle, isSoftPlasticRigKey, styleOf } from "./baits.js";
@@ -50,7 +50,7 @@ export function guessSegment(at, segRanges) {
 export function weatherDefaults(bundle, d, at) {
   const v = {}, src = {};
   if (!bundle) return { values: v, sources: src };
-  try { const t = estimateWaterTempF(bundle, d, dayOfYear(d)); if (t) { v.water_temp_f = Math.round(t * 10) / 10; src.water_temp_f = "estimate"; } } catch { /* none */ }
+  try { const t = estimateWaterTempF(bundle, d, dayOfYear(d)); if (t) { v.water_temp_f = Math.round(t * 10) / 10; src.water_temp_f = waterTempOverride(d) != null ? "corps-live" : "estimate"; } } catch { /* none */ }
   const rows = hourlyRowsForDate(bundle, d);
   if (rows.length) {
     const near = rows.reduce((b, r) => (Math.abs(r.time - at) < Math.abs(b.time - at) ? r : b), rows[0]);

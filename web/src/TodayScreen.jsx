@@ -8,6 +8,9 @@ import { Breakdown, ScoreRing, Sheet, ago, fmtTime, signed, verdict } from "./ui
 import { calibrateWeights } from "./lib/calibration.js";
 import { NORMAL_SUMMER_POOL_FT } from "./lib/lake.js";
 import { oxygenOutlook } from "./lib/oxygen.js";
+import { clarityWords, typicalClarity } from "./lib/corpsclim.js";
+import { corpsOutlook, inflowFlag } from "./lib/corpslive.js";
+import { waterTempOverride } from "./lib/weather.js";
 import { buildDailyActivity, buildWeeklyActivity, dailyAwards, formatWeightLbOz, leaderboardTableRows, weekBounds } from "./lib/leaderboard.js";
 import { scoreDay } from "./lib/scoring.js";
 import { lakeNowNaive, lakeToday } from "./lib/weather.js";
@@ -16,7 +19,7 @@ const mdy = (d) => `${Number(d.slice(5, 7))}/${d.slice(8, 10)}`;
 
 const fmtHms = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
-export default function TodayScreen({ active, demo, onMenu, weather, lake, water, trips, me, onWatch, reloadTrips }) {
+export default function TodayScreen({ active, demo, onMenu, weather, lake, water, corps, trips, me, onWatch, reloadTrips }) {
   const today = lakeToday();
   const [sheet, setSheet] = useState(null); // {title, breakdown, score}
   const [period, setPeriod] = useState("today");
@@ -33,6 +36,9 @@ export default function TodayScreen({ active, demo, onMenu, weather, lake, water
   const hurting = day ? day.overall_breakdown.filter(([, d]) => d < 0).sort((a, b) => a[1] - b[1]).slice(0, 2).map((x) => x[0].toLowerCase()) : [];
   const level = lake.value?.[lake.value.length - 1];
   const o2 = useMemo(() => oxygenOutlook(today, water.profile), [today, water.profile]);
+  const flag = useMemo(() => inflowFlag(corps, today), [corps, today]);
+  const outlook = useMemo(() => corpsOutlook(corps).filter((d) => d.date >= today), [corps, today]);
+  const clar = useMemo(() => ({ dam: typicalClarity(today, 0).secchi_ft, mid: typicalClarity(today, 6.5).secchi_ft, up: typicalClarity(today, 10.4).secchi_ft }), [today]);
   const levelTime = level ? new Date(level.observed_at) : null;
 
   const stats = trips ? (period === "today" ? buildDailyActivity(trips, today) : buildWeeklyActivity(trips, today)) : null;
@@ -72,7 +78,7 @@ export default function TodayScreen({ active, demo, onMenu, weather, lake, water
               </div>
             </div>
             <div className="stats">
-              <div className="stat"><span className="v">{day.water_temp_f}°F</span><span className="k">Water (est.)</span></div>
+              <div className="stat"><span className="v">{day.water_temp_f}°F</span><span className="k">{waterTempOverride(today) != null ? "Water (Corps)" : "Water (est.)"}</span></div>
               <div className="stat"><span className="v">{Math.round(day.moon.illumination_pct)}%</span><span className="k">{day.moon.name}</span></div>
               <div className="stat"><span className="v">{signed(day.pressure_trend_24h)}</span><span className="k">hPa, 24 h</span></div>
               <div className="stat"><span className="v">{Math.round(day.weather_summary.avg_wind_mph)} mph</span><span className="k">Wind (avg)</span></div>
@@ -118,7 +124,22 @@ export default function TodayScreen({ active, demo, onMenu, weather, lake, water
             <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.45 }}>{o2.detail}</p>
             {o2.warning && <p className="warn" style={{ marginBottom: 0 }}>{o2.warning}</p>}
           </div>
+          {clar.mid != null && <div className="card-b" style={{ borderTop: "1px solid var(--line-soft)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+              <span className="muted small">Typical visibility this time of year</span><span style={{ fontWeight: 700 }}>~{Math.round(clar.mid * 2) / 2} ft mid-lake</span>
+            </div>
+            <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.45 }}>Army Corps Secchi readings for this time of year: about {clar.dam} ft near the dam, {clar.mid} ft mid-lake ({clarityWords(clar.mid).toLowerCase()}), {clar.up} ft 10 miles up. The lure plans use this when you haven't entered your own reading.</p>
+          </div>}
+          {outlook.length > 1 && (() => { const a = outlook[0], z = outlook[outlook.length - 1], ch = Math.round((z.level_ft - a.level_ft) * 10) / 10, rel = a.release_cfs;
+            return <div className="card-b" style={{ borderTop: "1px solid var(--line-soft)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+                <span className="muted small">Corps lake-level forecast</span><span style={{ fontWeight: 700 }}>{Math.abs(ch) < 0.3 ? "steady" : `${ch > 0 ? "rising" : "falling"} ${Math.abs(ch)} ft`} by {mdy(z.date)}</span>
+              </div>
+              <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.45 }}>{rel != null ? `Dam releasing about ${Math.round(rel).toLocaleString()} cfs today${rel >= 3000 ? " — heavy, expect current on the lower lake" : ""}. ` : ""}{flag?.now_cfs != null ? `Water coming in: ~${flag.now_cfs.toLocaleString()} cfs (typical ~400).` : ""}</p>
+              {flag?.text && <p className="warn" style={{ marginBottom: 0 }}>{flag.text}</p>}
+            </div>; })()}
           <div className="card-b muted small" style={{ borderTop: "1px solid var(--line-soft)", lineHeight: 1.45 }}>
+            {waterTempOverride(today) != null ? "Water temp from the Army Corps' daily reading at the dam (the lake is mixed this time of year, so it matches the surface). " : ""}
             {level ? `Level from USGS ${levelTime.toLocaleString("en-US", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })}. ` : lake.error ? "Couldn't reach USGS for the lake level just now. " : ""}
             {water.reading ? <>Oxygen from the Army Corps Dam Site survey {mdy(water.reading.observed_at.slice(0, 10))} (surface water {water.reading.water_temp_f}°F) — a periodic manual survey, not a daily feed.{!water.live && " The Army Corps site couldn't be reached, so this is the last reading logged."}</>
               : water.loading ? "Checking the Army Corps survey…" : water.error ? `Couldn't get the Army Corps oxygen reading: ${water.error}` : "No Army Corps oxygen reading yet."}

@@ -13,14 +13,15 @@ import { applyFreeze } from "./lib/freeze.js";
 import { LURE_PROFILES, recommend } from "./lib/lures.js";
 import { annotatePicks, applyOxygen, lureOxygenLimit } from "./lib/oxygen.js";
 import { expectedDepth, withLogDepth } from "./lib/fishdepth.js";
+import { corpsOutlook, INFLOW_HIGH, INFLOW_VERY_HIGH } from "./lib/corpslive.js";
 import { useLakeCtx } from "./WhereReport.jsx";
 import { effectiveSeasonAndTemp, scoreWeek } from "./lib/scoring.js";
 import { titleWords } from "./lib/py.js";
-import { lakeNowNaive, lakeToday } from "./lib/weather.js";
+import { lakeNowNaive, lakeToday, waterTempOverride } from "./lib/weather.js";
 
 const dayLabel = (d, opts) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
 
-export default function ForecastScreen({ active, demo, onMenu, db, me, weather, water, waterLog, trips, lures, spots, setup, setSetup }) {
+export default function ForecastScreen({ active, demo, onMenu, db, me, weather, water, waterLog, corps, trips, lures, spots, setup, setSetup }) {
   const today = lakeToday();
   const [frozen, setFrozen] = useState(null);
   const [pick, setPick] = useState(today);
@@ -50,7 +51,8 @@ export default function ForecastScreen({ active, demo, onMenu, db, me, weather, 
   const best = day ? day.segments.reduce((b, s) => (s.score > b.score ? s : b), day.segments[0]) : null;
   const seg = day ? day.segments.find((s) => s.name === segPick) || best : null;
   const [electronics] = useElectronics(), [picksMode, setPicksMode] = usePicksMode();
-  const r = resolveSetup(setup, spots, week?.[0]?.water_temp_f ?? null, electronics);
+  const lakeDay = useMemo(() => (day ? corpsOutlook(corps).find((x) => x.date === day.the_date) || null : null), [corps, day]);
+  const r = resolveSetup(setup, spots, week?.[0]?.water_temp_f ?? null, electronics, day?.the_date ?? null);
   const [effSeason, effTemp] = day ? effectiveSeasonAndTemp(day, r.waterTemp) : [null, null];
 
   const ox = useMemo(() => (day ? lureOxygenLimit(day.the_date, water?.profile, r.spot) : null), [day, water?.profile, r.spot]);
@@ -98,13 +100,16 @@ export default function ForecastScreen({ active, demo, onMenu, db, me, weather, 
             <div className="card-b facts">
               <div><span className="muted">Pattern</span><b>{titleWords(effSeason)}</b></div>
               <div><span className="muted">Moon</span><b>{day.moon.name} · {Math.round(day.moon.illumination_pct)}%</b></div>
-              <div><span className="muted">Water temp</span><b>{effTemp}°F{setup.waterTemp == null ? " (est.)" : " (yours)"}</b></div>
+              <div><span className="muted">Water temp</span><b>{effTemp}°F{setup.waterTemp != null ? " (yours)" : waterTempOverride(day.the_date) != null ? " (Corps)" : " (est.)"}</b></div>
               <div><span className="muted">Pressure 24 h</span><b>{signed(day.pressure_trend_24h)} hPa</b></div>
               <div><span className="muted">Sun</span><b>{fmtTime(day.sunrise)} – {fmtTime(day.sunset)}</b></div>
               <div><span className="muted">High / low</span><b>{ws.temp_hi_f ?? "—"}° / {ws.temp_lo_f ?? "—"}°F</b></div>
               <div><span className="muted">Clouds · wind</span><b>{Math.round(ws.avg_cloud_pct)}% · {Math.round(ws.avg_wind_mph)} mph</b></div>
               <div><span className="muted">Rain chance</span><b>{Math.round(ws.max_precip_prob_pct)}%</b></div>
+              {lakeDay && <div><span className="muted">Lake level (Corps)</span><b>{lakeDay.level_ft.toFixed(1)} ft{lakeDay.change_ft != null && Math.abs(lakeDay.change_ft) >= 0.2 ? ` · ${lakeDay.change_ft > 0 ? "+" : ""}${lakeDay.change_ft.toFixed(1)}` : ""}</b></div>}
+              {lakeDay?.release_cfs != null && <div><span className="muted">Dam release · inflow</span><b>{Math.round(lakeDay.release_cfs).toLocaleString()} · {lakeDay.inflow_cfs != null ? Math.round(lakeDay.inflow_cfs).toLocaleString() : "—"} cfs</b></div>}
             </div>
+            {lakeDay?.inflow_cfs >= INFLOW_HIGH && <p className="warn" style={{ margin: "0 14px 12px" }}>Corps forecasts {lakeDay.inflow_cfs >= INFLOW_VERY_HIGH ? "very high" : "high"} inflow this day ({Math.round(lakeDay.inflow_cfs).toLocaleString()} cfs; typical ~400): muddier water and current up the river arm and creek mouths — favor darker, louder baits, or fish the clearer lower lake.</p>}
             {effSeason !== day.season && <p className="muted small" style={{ padding: "0 14px" }}>Your water temp puts this day in the {titleWords(effSeason)} pattern for lure selection (the weather-only estimate would be {titleWords(day.season)}).</p>}
             {day.warnings.map((w) => <p key={w} className="warn" style={{ margin: "0 14px 12px" }}>{w}</p>)}
           </section>
@@ -148,7 +153,7 @@ export default function ForecastScreen({ active, demo, onMenu, db, me, weather, 
       </div>
       <Sheet open={!!sheet} title={sheet?.title} onClose={() => setSheet(null)}>{sheet && <Breakdown breakdown={sheet.breakdown} score={sheet.score} />}</Sheet>
       <Sheet open={setupOpen} title="Lake setup" onClose={() => setSetupOpen(false)}>
-        <LakeSetupForm setup={setup} set={setSetup} spots={spots} defaultTemp={week?.[0]?.water_temp_f ?? null} electronics={electronics} />
+        <LakeSetupForm setup={setup} set={setSetup} spots={spots} defaultTemp={week?.[0]?.water_temp_f ?? null} electronics={electronics} date={day?.the_date ?? null} />
         <button className="btn primary wide" style={{ marginTop: 14 }} onClick={() => setSetupOpen(false)}>Done</button>
       </Sheet>
     </div>

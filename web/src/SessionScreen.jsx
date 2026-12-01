@@ -15,6 +15,7 @@ import { calibrateWeights, locationAdjustments, parseConditions } from "./lib/ca
 import { LURE_PROFILES, curateRecommendation, recommend } from "./lib/lures.js";
 import { annotatePicks, applyOxygen, lureOxygenLimit } from "./lib/oxygen.js";
 import { expectedDepth, withLogDepth } from "./lib/fishdepth.js";
+import { corpsConditions } from "./lib/corpsclim.js";
 import { useLakeCtx } from "./WhereReport.jsx";
 import { formatWeightLbOz } from "./lib/leaderboard.js";
 import { windMphForBand } from "./lib/onwater.js";
@@ -113,9 +114,9 @@ function Setup({ bundle, weights, locAdj, lures, spots, trips, water, waterLog, 
   const spot = partnerCond ? sorted.find((s) => s.spot_id === partnerCond.spot_id) || { spot_id: partnerCond.spot_id, name: partnerCond.spot_name, location_type: null }
     : sorted.find((s) => s.spot_id === draft.spot_id) || null;
 
-  const cond = useMemo(() => noElectronics(electronics, S.weatherDefaults(bundle, date, date === today ? now : at), S.mergeConditions(S.weatherDefaults(bundle, date, date === today ? now : at), S.sharedWaterConditions(trips, date),
+  const cond = useMemo(() => noElectronics(electronics, S.weatherDefaults(bundle, date, date === today ? now : at), S.mergeConditions(S.weatherDefaults(bundle, date, date === today ? now : at), corpsConditions(date, spot), S.sharedWaterConditions(trips, date),
     partnerCond ? { values: partnerCond.values, sources: Object.fromEntries(Object.keys(partnerCond.values).map((k) => [k, `shared:${partner.angler || "partner"}`])) } : { values: {}, sources: {} },
-    { values: draft.cond || {}, sources: Object.fromEntries(Object.keys(draft.cond || {}).map((k) => [k, "you"])) })), [bundle, date, trips, draft.cond, partnerCond, electronics]);
+    { values: draft.cond || {}, sources: Object.fromEntries(Object.keys(draft.cond || {}).map((k) => [k, "you"])) })), [bundle, date, trips, draft.cond, partnerCond, electronics, spot]);
   const scoring = useMemo(() => (spot ? S.computeScoring(cond.values, date, bundle, date === today ? now : at, segment, { spotId: spot.spot_id, locAdj, weights }) : null),
     [spot, cond, date, bundle, segment, locAdj, weights]);
   const ox = useMemo(() => (spot ? lureOxygenLimit(date, water?.profile, spot) : null), [date, water?.profile, spot]);

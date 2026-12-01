@@ -2,6 +2,7 @@
 // and the trip log. Each keeps its last good answer in this browser, so a weak signal at the lake still shows the
 // latest data (with its age) instead of nothing.
 import { useCallback, useEffect, useState } from "react";
+import { fetchCorpsLive } from "./corpslive.js";
 import { fetchForecast } from "./weather.js";
 import { fetchLakeLevels, parseSurfaceWaterQuality } from "./lake.js";
 import { parseDamProfile } from "./oxygen.js";
@@ -90,3 +91,6 @@ export function useWaterLog(db) {
   useEffect(() => { if (!db) return; let live = true; db.listWaterQuality().then((l) => live && setLog(l)).catch(() => live && setLog([])); return () => { live = false; }; }, [db]);
   return log;
 }
+
+/** Army Corps live feeds (dam water temp, inflow, releases, 7-day forecasts), cached 30 min. lib/corpslive.js */
+export const useCorpsLive = () => useCached("fm.corpsLive", fetchCorpsLive, 30 * 60e3);

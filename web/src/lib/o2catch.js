@@ -90,7 +90,7 @@ export function o2Catch(trips, { spots = [], waterLog = [], from = "", to = "", 
   for (const o of all) {
     const c = conditionsOn(o.date, profiles); if (!c) continue;
     const s = S[o.spot_id], miles = s ? milesFromDam(num(s.lat), num(s.lon)) : null;
-    const floor = c.phase === "stratified" ? uplakeFloorFt(c.floor_ft, Number.isFinite(miles) ? miles : 0) : null;
+    const floor = c.phase === "stratified" ? uplakeFloorFt(c.floor_ft, Number.isFinite(miles) ? miles : 0, o.date) : null;
     const rel = floor != null && o.fish_depth != null ? o.fish_depth - floor : null;
     matched.push({ ...o, phase: c.phase, dam_floor: c.floor_ft, floor, miles, surface_do: c.surface_do, surface_f: c.surface_f, rel,
       pos: rel == null ? null : rel < -6 ? "well" : rel < -2 ? "above" : rel <= 2 ? "at" : "below", from: c.from });

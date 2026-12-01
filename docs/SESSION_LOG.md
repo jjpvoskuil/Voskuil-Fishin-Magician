@@ -89,3 +89,10 @@
 - Built Where to fish + Fish depth reports (John: "1 and 2"), the Map's "Like today's lake" filter (default), and log-
   based target depth for lure plans when none is entered. Found the 8 ft cluster = the form's default; Lake setup fish
   depth now starts blank. 73 JS tests pass.
+
+## 2026-12-01
+- John got the Corps' full Nolin dataset. Built station climatology (up-lake O2 floor, temp by depth, Secchi, turbidity)
+  → date-aware up-lake floor, Corps-typical clarity defaults, Today visibility line. Found the Corps' public CWMS feeds
+  (daily dam water temp since 2018, inflow, releases, 7-day forecasts): app reads them live (water temp used when the
+  lake is mixed), Today/Forecast show level forecast + releases + high-inflow warnings; deercast-data archives them
+  daily (corps_daily.json). 78 JS tests pass. Survey/lab data isn't published — John requests it yearly.

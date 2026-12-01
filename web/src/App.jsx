@@ -17,7 +17,9 @@ import { useOutbox } from "./lib/outbox.js";
 import TodayScreen from "./TodayScreen.jsx";
 import ForecastScreen from "./ForecastScreen.jsx";
 import { useLakeSetup } from "./LakeSetup.jsx";
-import { useLakeLevel, useList, useTrips, useWaterLog, useWaterQuality, useWeather } from "./lib/live.js";
+import { useCorpsLive, useLakeLevel, useList, useTrips, useWaterLog, useWaterQuality, useWeather } from "./lib/live.js";
+import { corpsWaterTemp } from "./lib/corpslive.js";
+import { setWaterTempOverride } from "./lib/weather.js";
 import { demoSeed, DEMO_EMAIL } from "./demo.js";
 import { demoDb, supabaseDb } from "./lib/db.js";
 import { resolveTheme } from "./lib/theme.js";
@@ -82,7 +84,14 @@ export default function App() {
   const db = useMemo(() => (session ? (demo ? demoDb(demoSeed, session.user.email) : supabaseDb(supabase, session.user.email)) : null), [session?.user?.email, demo]);
   useEffect(() => { if (!db) return; db.whoami().then(setMe, (e) => setError(e.message)); }, [db]);
   const approvedDb = me ? db : null; // shared data loads only once we know this person is on the list
-  const weather = useWeather(), lake = useLakeLevel(), water = useWaterQuality(approvedDb), waterLog = useWaterLog(approvedDb), { trips, reload: reloadTrips } = useTrips(approvedDb);
+  const weather0 = useWeather(), lake = useLakeLevel(), water = useWaterQuality(approvedDb), waterLog = useWaterLog(approvedDb), { trips, reload: reloadTrips } = useTrips(approvedDb);
+  const corps = useCorpsLive();
+  // Army Corps dam water temp stands in for the air-temp estimate whenever the lake is mixed (lib/corpslive.js); a new
+  // weather object makes every screen re-score with it.
+  const weather = useMemo(() => {
+    setWaterTempOverride(corps.value ? (d) => corpsWaterTemp(corps.value, d, water.profile)?.temp_f ?? null : null);
+    return weather0.value ? { ...weather0, value: { ...weather0.value } } : weather0;
+  }, [weather0, corps.value, water.profile]);
   const outbox = useOutbox(approvedDb); // one save queue for Session and History
   const lures = useList(approvedDb, "listLures"), spots = useList(approvedDb, "listSpots");
   const [setup, setSetup] = useLakeSetup();
@@ -124,9 +133,9 @@ export default function App() {
   const openNote = (screen, kicker) => setNoteCtx(captureContext(screen, kicker));
   return (
     <NoteCtx.Provider value={openNote}>
-      <TodayScreen {...common} active={tab === "today"} weather={weather} lake={lake} water={water} trips={trips} reloadTrips={reloadTrips}
+      <TodayScreen {...common} active={tab === "today"} weather={weather} lake={lake} water={water} corps={corps.value} trips={trips} reloadTrips={reloadTrips}
         onWatch={(key) => { setWatchReq({ key, at: Date.now() }); onTab("session"); }} />
-      <ForecastScreen {...common} active={tab === "forecast"} weather={weather} water={water} waterLog={waterLog} trips={trips} lures={lures.items} spots={spots.items} setup={setup} setSetup={setSetup} />
+      <ForecastScreen {...common} active={tab === "forecast"} weather={weather} water={water} corps={corps.value} waterLog={waterLog} trips={trips} lures={lures.items} spots={spots.items} setup={setup} setSetup={setSetup} />
       <SessionScreen {...common} active={tab === "session"} weather={weather} water={water} waterLog={waterLog} trips={trips} reloadTrips={reloadTrips} lures={lures.items} spots={spots.items} outbox={outbox} watchReq={watchReq} />
       <MapScreen {...common} active={tab === "map"} trips={trips} waterLog={waterLog} spots={spots.items} reloadSpots={spots.reload} weather={weather} lake={lake}
         onWatch={(key) => { setWatchReq({ key, at: Date.now() }); onTab("session"); }}

@@ -4,8 +4,11 @@
 // depth where DO falls below 5 mg/L, interpolated; a profile with 5+ all the way down counts as the bottom, 90-95 ft),
 // as median / 25th / 75th percentile, the thermocline median (only where >80% of profiles were stratified), the % of
 // profiles where even the SURFACE was under 5 mg/L (the fall turnover crash), and how many profiles.
-// Up-lake: typical August floor 17.1 ft at the dam, 14.4 ft 3.4 mi up, 13.2 ft 5.4 mi up, 11.5 ft 10.4 mi up.
+// Up-lake (12-01): the ratio of the typical floor at the spot to the dam's, for that half-month, from the Corps' own
+// up-lake profile stations (lib/corpsclim.js floorRatio); the August pattern below is only the fallback.
 // The live USACE report page (fetched by fm-usace-wq) lists the latest full dam profile, so a fresh one wins.
+
+import { floorRatio } from "./corpsclim.js";
 
 export const OXYGEN_OK_MG_L = 5.0;
 // [month, half (1 = days 1-15, 2 = 16-end), floor median, p25, p75, thermocline median|null, surface-crash %, profiles]
@@ -44,9 +47,12 @@ export function milesFromDam(lat, lon) {
   if (lat == null || lon == null) return null;
   return Math.hypot((lat - DAM.lat) * 69.0, (lon - DAM.lon) * 55.0);
 }
-/** Scale a dam-site floor to a spot up the lake (the Aug pattern: about a third shallower 10 mi up). */
-export function uplakeFloorFt(damFloorFt, miles) {
+/** Scale a dam-site floor to a spot up the lake. With a date: the Corps stations' ratio for that half-month;
+ *  without one (or where the stations say nothing): the August pattern, about a third shallower 10 mi up. */
+export function uplakeFloorFt(damFloorFt, miles, date = null) {
   if (damFloorFt == null || miles == null || miles <= 0) return damFloorFt;
+  const k = date ? floorRatio(date, miles) : null;
+  if (k != null) return Math.round(damFloorFt * k * 10) / 10;
   const mi = Math.min(miles, UPLAKE[UPLAKE.length - 1][0]);
   let i = 1; while (i < UPLAKE.length - 1 && UPLAKE[i][0] < mi) i++;
   const [m0, f0] = UPLAKE[i - 1], [m1, f1] = UPLAKE[i];
@@ -108,7 +114,7 @@ export function oxygenOutlook(todayStr, profile = null) {
     if (f == null) return { floor_ft: null, kind: "ok", source: "profile", observed_at: fresh.observed_at, headline: "OK to bottom",
       detail: `${when}: 5+ mg/L all the way down (${ft(fresh.rows[fresh.rows.length - 1].depth_ft)}). Depth isn't limited by oxygen right now.`, warning: fall ? warning : null };
     return { floor_ft: f, kind: "floor", source: "profile", observed_at: fresh.observed_at, headline: `~${ft(f)}`,
-      detail: `${when}: oxygen drops under 5 mg/L at about ${ft(f)} near the dam. Up the lake it's shallower (about a third less 10 miles up). Fish deeper than that are rarely active bass.`,
+      detail: `${when}: oxygen drops under 5 mg/L at about ${ft(f)} near the dam. Up the lake it's usually shallower (the Corps' up-lake stations: about ${ft(uplakeFloorFt(f, 10.4, todayStr) ?? f)} 10 miles up). Fish deeper than that are rarely active bass.`,
       warning: fall ? warning : null };
   }
   if (!s) return { floor_ft: null, kind: "ok", source: null, observed_at: null, headline: "Not limited",
@@ -133,7 +139,7 @@ export function lureOxygenLimit(dateStr, profile = null, spot = null) {
   const where = miles != null && miles >= 1 ? ` at this spot (~${Math.round(miles)} mi up from the dam)` : " near the dam";
   const src = o.source === "profile" ? "the latest Corps profile" : `Corps records for this time of year`;
   if (o.kind === "floor" && o.floor_ft != null) {
-    const lim = Math.round(uplakeFloorFt(o.floor_ft, Number.isFinite(miles) ? miles : 0));
+    const lim = Math.round(uplakeFloorFt(o.floor_ft, Number.isFinite(miles) ? miles : 0, dateStr));
     return { limit_ft: lim, kind: "floor", line: `Oxygen runs out around ${lim} ft${where}, per ${src} — baits are checked against that: keep them working above it, on the top and edge of the break, not below.` };
   }
   if (o.kind === "low") {

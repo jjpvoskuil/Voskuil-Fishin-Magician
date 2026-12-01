@@ -15,7 +15,7 @@ export function conditionedOutings(trips, ctx, opts = {}, spots = null) {
   return outings(trips, opts).map((o) => {
     const c = ctx.on(o.date), temp = tempOf.get(o.key) ?? c.surface_f ?? null;
     const sp = S?.[o.spot_id], mi = sp ? milesFromDam(Number(sp.lat), Number(sp.lon)) : null;
-    const floor = c.floor_ft == null ? null : uplakeFloorFt(c.floor_ft, Number.isFinite(mi) ? mi : 0);
+    const floor = c.floor_ft == null ? null : uplakeFloorFt(c.floor_ft, Number.isFinite(mi) ? mi : 0, o.date);
     return { ...o, phase: c.phase, temp, band: tempBand(temp), measured: c.measured, floor };
   });
 }

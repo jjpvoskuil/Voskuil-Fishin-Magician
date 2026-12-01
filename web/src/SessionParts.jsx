@@ -16,7 +16,7 @@ import * as S from "./lib/session.js";
 
 const SHORT = { "Inactive / shut down": "Shut down", "Sluggish": "Sluggish", "Moderate": "Moderate", "Active": "Active", "Very active": "Very active",
   "None seen": "None", "Sparse / scattered": "Sparse", "Active / schooling": "Schooling", "Frenzied (busting bait)": "Busting" };
-const SOURCE_LABEL = (s) => (s === "you" ? "" : s === "forecast" ? "forecast" : s === "estimate" ? "estimate" : s?.startsWith("shared:") ? `from ${s.slice(7)}` : "default");
+const SOURCE_LABEL = (s) => (s === "you" ? "" : s === "forecast" ? "forecast" : s === "estimate" ? "estimate" : s === "corps" ? "Army Corps typical" : s === "corps-live" ? "Army Corps today" : s?.startsWith("shared:") ? `from ${s.slice(7)}` : "default");
 
 export function conditionsSummary(c) {
   return [`${c.water_temp_f}°F`, `${c.secchi_ft} ft ${c.stirred_up ? "muddy" : visibilityBand(c.secchi_ft).label === "Stained" ? (c.stain_color || "").replace(" stained", "").toLowerCase() : visibilityBand(c.secchi_ft).label.toLowerCase()}`,

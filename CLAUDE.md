@@ -111,6 +111,28 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   Screens: Reports tabs "Where to fish" (`WhereReport.jsx`, also exports useLakeCtx/useTodayLake) + "Fish depth"
   (`DepthReport.jsx`). App loads `useWaterLog` once (lib/live.js) and passes waterLog to Forecast/Session/Map/Reports.
 
+- Corps "all data" file (John 12-01, Nolin_COE_AllData.xlsx: 148k chem rows 1966–2026 + biology; NOT published anywhere
+  public — WQP has none, CWMS has none; John asks the Louisville District each winter). `web/tools/corps_stations.py FILE`
+  → `lib/data/corps_stations.json` (14 KB): stations NRR20001 dam, 20002 2.2 mi, 20003 3.4, 20022 5.4, 20004 7.7,
+  20005 10.4 (straight-line miles) × half-month: O₂ floor med/p25/p75 (= bottom when never <5 → "to bottom"),
+  thermocline, °F by 5-ft depth (profiles 1981+), Secchi ft + surface turbidity (all years). `lib/corpsclim.js`:
+  typicalFloor / floorRatio (spot ÷ dam this half-month, 0.4–1.2) / typicalClarity (±1 half-month fallback) /
+  typicalTempAt / corpsConditions (Session layer, source "corps"). `uplakeFloorFt(dam, miles, date)` now uses
+  floorRatio when given a date (oxygen.js, o2catch, wheretofish pass it); old August table = fallback only.
+  Lake setup visibility now defaults blank = Corps typical for the spot/date (placeholder shows it); Today shows
+  "Typical visibility this time of year" (dam / mid-lake 6.5 mi / 10 mi up; hidden Dec–Feb, no data).
+- Corps live feeds (12-01, `lib/corpslive.js` + test; CWMS API allows CORS, so the app reads it directly; cached 30 min
+  `fm.corpsLive` via `useCorpsLive`): daily dam water temp (released water: 7–18 °F under the surface while layered,
+  ±1 °F once mixed — so used only when `lakeMixed`: Oct 16–Mar 31, or a ≤10-day-old dam profile <3.6 °F top-bottom),
+  inflow, releases, and the Corps' ~7-day level/inflow/release forecasts. App sets `setWaterTempOverride` (weather.js;
+  estimateWaterTempF returns it first — every screen + scores; tests never set it) and hands screens a fresh weather
+  object so they re-score. Session temp source "corps-live" ("Army Corps today"); Today stat "Water (Corps)", level
+  forecast card (release, inflow, flag ≥2,300 cfs high / ≥4,300 very high = 90th/95th pct daily inflow 2025–26,
+  median ~400); Forecast day facts: Corps level ± change, release · inflow, inflow warning.
+  History: deercast-data `backup/fishin_cwms.py` (in water-quality.yml, twice a day) → backups/fishin-magician/
+  corps_daily.json (water_temp_f, inflow_cfs, release_cfs, level_ft, rain_in per lake-local day; backfilled 2018–).
+  CWMS values are [ms, value, quality]; −901 = missing.
+
 ## Engine port notes
 - Ported so far (11-10): `lib/py.js` (Python-exact rounding/sum/time helpers), `astro.js`, `weather.js`, `onwater.js`
   (+ thermocline), `scoring.js`, `calibration.js`. Parity: `npm test` runs `engine.test.js` against
