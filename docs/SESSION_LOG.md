@@ -96,3 +96,4 @@
   (daily dam water temp since 2018, inflow, releases, 7-day forecasts): app reads them live (water temp used when the
   lake is mixed), Today/Forecast show level forecast + releases + high-inflow warnings; deercast-data archives them
   daily (corps_daily.json). 78 JS tests pass. Survey/lab data isn't published — John requests it yearly.
+- John 12-01: Lake setup visibility showed a grey 2.5 in December (no Corps Secchi within ±1 half-month). Lookup now reaches a month either side and says which ("early Nov"); with no data at all the box says "2.5 (no Corps data)" and a line explains it. Mid-Dec–Jan still has none.

@@ -72,6 +72,8 @@ test("Corps up-lake stations: floor ratio, clarity, temp at depth", async () => 
   assert.equal(C.typicalClarity("2027-09-05", 0).secchi_ft, 8.7);
   assert.equal(C.typicalClarity("2027-09-05", 10.4).secchi_ft, 2.3);
   assert.equal(C.typicalClarity("2027-01-10", 0).secchi_ft, null);
+  assert.deepEqual([C.typicalClarity("2026-12-01", 6.8).secchi_ft, C.typicalClarity("2026-12-01", 6.8).nearest], [2.7, "early Nov"]); // nearest readings up to a month away
+  assert.equal(C.typicalClarity("2027-09-05", 0).nearest, null);
   assert.equal(C.clarityWords(2.3), (await import("./onwater.js")).visibilityBand(2.3).label);
   assert.ok(C.typicalTempAt("2027-08-05", 0, 0) - C.typicalTempAt("2027-08-05", 0, 30) > 8); // layered in August
   assert.equal(uplakeFloorFt(17.1, 10.4), 11.5); // no date → old August pattern

@@ -38,7 +38,7 @@ export default function TodayScreen({ active, demo, onMenu, weather, lake, water
   const o2 = useMemo(() => oxygenOutlook(today, water.profile), [today, water.profile]);
   const flag = useMemo(() => inflowFlag(corps, today), [corps, today]);
   const outlook = useMemo(() => corpsOutlook(corps).filter((d) => d.date >= today), [corps, today]);
-  const clar = useMemo(() => ({ dam: typicalClarity(today, 0).secchi_ft, mid: typicalClarity(today, 6.5).secchi_ft, up: typicalClarity(today, 10.4).secchi_ft }), [today]);
+  const clar = useMemo(() => { const m = typicalClarity(today, 6.5); return { dam: typicalClarity(today, 0).secchi_ft, mid: m.secchi_ft, up: typicalClarity(today, 10.4).secchi_ft, nearest: m.nearest }; }, [today]);
   const levelTime = level ? new Date(level.observed_at) : null;
 
   const stats = trips ? (period === "today" ? buildDailyActivity(trips, today) : buildWeeklyActivity(trips, today)) : null;
@@ -128,7 +128,7 @@ export default function TodayScreen({ active, demo, onMenu, weather, lake, water
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
               <span className="muted small">Typical visibility this time of year</span><span style={{ fontWeight: 700 }}>~{Math.round(clar.mid * 2) / 2} ft mid-lake</span>
             </div>
-            <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.45 }}>Army Corps Secchi readings for this time of year: about {clar.dam} ft near the dam, {clar.mid} ft mid-lake ({clarityWords(clar.mid).toLowerCase()}), {clar.up} ft 10 miles up. The lure plans use this when you haven't entered your own reading.</p>
+            <p className="muted small" style={{ margin: "6px 0 0", lineHeight: 1.45 }}>Army Corps Secchi readings for {clar.nearest ? `${clar.nearest} (their nearest; they rarely measure in winter, when it's usually murkier)` : "this time of year"}: about {clar.dam} ft near the dam, {clar.mid} ft mid-lake ({clarityWords(clar.mid).toLowerCase()}), {clar.up} ft 10 miles up. The lure plans use this when you haven't entered your own reading.</p>
           </div>}
           {outlook.length > 1 && (() => { const a = outlook[0], z = outlook[outlook.length - 1], ch = Math.round((z.level_ft - a.level_ft) * 10) / 10, rel = a.release_cfs;
             return <div className="card-b" style={{ borderTop: "1px solid var(--line-soft)" }}>

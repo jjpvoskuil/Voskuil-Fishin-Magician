@@ -25,11 +25,11 @@ export function resolveSetup(setup, spots, defaultTemp, electronics = true, date
   const spot = setup.location !== OTHER_LOCATION ? (spots || []).find((s) => s.spot_id === setup.location) : null;
   // blank visibility = what the Army Corps typically measures at this spot (or mid-lake) this time of year, else 2.5 ft
   const typ = date ? typicalClarity(date, spotMiles(spot) ?? 6) : { secchi_ft: null };
-  const secchi = setup.secchi ?? typ.secchi_ft ?? 2.5, secchiSource = setup.secchi != null ? "you" : typ.secchi_ft != null ? "corps" : "default";
+  const secchi = setup.secchi ?? typ.secchi_ft ?? 2.5, secchiSource = setup.secchi != null ? "you" : typ.secchi_ft != null ? "corps" : "default", secchiNearest = typ.nearest ?? null;
   const band = visibilityBand(secchi).label;
   const clarity = resolveWaterClarity(secchi, band === "Stained" ? setup.stain : null, setup.stirred);
   const structure = spot ? (LOCATION_TYPE_TO_STRUCTURE_TYPE[spot.location_type] || STRUCTURE_TYPES[0]) : setup.structure;
-  return { clarity, band, secchi, secchiSource, structure, spot, waterTemp: electronics ? setup.waterTemp ?? defaultTemp : defaultTemp, fishDepth: electronics ? setup.fishDepth : null, forage: setup.forage, electronics };
+  return { clarity, band, secchi, secchiSource, secchiNearest, structure, spot, waterTemp: electronics ? setup.waterTemp ?? defaultTemp : defaultTemp, fishDepth: electronics ? setup.fishDepth : null, forage: setup.forage, electronics };
 }
 
 /** Text box with a number keypad that selects its contents on tap (iPhone won't do that for type="number"). */
@@ -56,8 +56,9 @@ export function LakeSetupForm({ setup, set, spots, defaultTemp, electronics = tr
   const vis = visibilityBand(r.secchi);
   return (
     <div className="setup">
-      <NumberBox label="Water visibility / Secchi depth (ft)" value={setup.secchi} min={0} max={20} placeholder={r.secchiSource === "corps" ? `${r.secchi} (Corps typical)` : "2.5"} onChange={(v) => set({ secchi: v ?? null })} />
-      {r.secchiSource === "corps" && <p className="muted small" style={{ margin: "2px 0 0" }}>Blank = {r.secchi} ft, what the Army Corps typically measures {r.spot ? "at this spot" : "mid-lake"} this time of year. Enter your own reading to override.</p>}
+      <NumberBox label="Water visibility / Secchi depth (ft)" value={setup.secchi} min={0} max={20} placeholder={r.secchiSource === "corps" ? `${r.secchi} (Corps typical)` : "2.5 (no Corps data)"} onChange={(v) => set({ secchi: v ?? null })} />
+      {r.secchiSource === "corps" && <p className="muted small" style={{ margin: "2px 0 0" }}>Blank = {r.secchi} ft, what the Army Corps typically measures {r.spot ? "at this spot" : "mid-lake"} {r.secchiNearest ? `in ${r.secchiNearest} (their nearest readings — they rarely measure in winter, when the water is usually murkier)` : "this time of year"}. Enter your own reading to override.</p>}
+      {r.secchiSource === "default" && <p className="muted small" style={{ margin: "2px 0 0" }}>The Army Corps has no visibility readings for this time of year, so 2.5 ft is used until you enter one.</p>}
       <p className="muted small">Visibility band: <b>{vis.label}</b> ({vis.detail}) How far down you can see a light-colored lure.</p>
       {vis.label === "Stained" && (
         <label className="field">Stain color (Nolin normally runs greenish-brown, leaning brown)

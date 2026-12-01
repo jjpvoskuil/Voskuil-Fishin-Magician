@@ -11,6 +11,9 @@ export const STATIONS = DATA.stations;
 export const CLIM_SOURCE = "Army Corps station records";
 const binOf = (date) => `${date.slice(5, 7)}${Number(date.slice(8, 10)) <= 15 ? "a" : "b"}`;
 const BINS = DATA.bins;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "early Nov" / "late Nov" for a half-month bin. */
+export const binLabel = (b) => `${b.endsWith("a") ? "early" : "late"} ${MON[+b.slice(0, 2) - 1]}`;
 const near = (b, k) => BINS[(BINS.indexOf(b) + k + BINS.length) % BINS.length];
 
 /** value(station, bin) → number|null, interpolated by miles. */
@@ -49,11 +52,11 @@ export function floorRatio(date, miles) {
 /** Typical Secchi (ft) and turbidity at a spot for a date, or nulls. */
 export function typicalClarity(date, miles) {
   const b = binOf(date);
-  for (const k of [0, -1, 1]) {
+  for (const k of [0, -1, 1, -2, 2]) { // up to a month either side: the Corps rarely reads Secchi Dec–Feb
     const bb = near(b, k), sec = interp(miles, (s) => s.half[bb]?.secchi_ft ?? null);
-    if (sec != null) return { secchi_ft: r1(sec), turbidity: r1(interp(miles, (s) => s.half[bb]?.turbidity ?? null)), bin: bb };
+    if (sec != null) return { secchi_ft: r1(sec), turbidity: r1(interp(miles, (s) => s.half[bb]?.turbidity ?? null)), bin: bb, nearest: k !== 0 ? binLabel(bb) : null };
   }
-  return { secchi_ft: null, turbidity: null, bin: null };
+  return { secchi_ft: null, turbidity: null, bin: null, nearest: null };
 }
 
 /** Typical water °F at a depth at a spot for a date (summer layering matters: the surface is no guide at 20 ft). */

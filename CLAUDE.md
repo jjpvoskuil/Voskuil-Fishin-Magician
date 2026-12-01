@@ -116,7 +116,7 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   → `lib/data/corps_stations.json` (14 KB): stations NRR20001 dam, 20002 2.2 mi, 20003 3.4, 20022 5.4, 20004 7.7,
   20005 10.4 (straight-line miles) × half-month: O₂ floor med/p25/p75 (= bottom when never <5 → "to bottom"),
   thermocline, °F by 5-ft depth (profiles 1981+), Secchi ft + surface turbidity (all years). `lib/corpsclim.js`:
-  typicalFloor / floorRatio (spot ÷ dam this half-month, 0.4–1.2) / typicalClarity (±1 half-month fallback) /
+  typicalFloor / floorRatio (spot ÷ dam this half-month, 0.4–1.2) / typicalClarity (up to ±2 half-months, returns `nearest` label "early Nov"; 12-01: Dec 1 showed a bare 2.5 with ±1) /
   typicalTempAt / corpsConditions (Session layer, source "corps"). `uplakeFloorFt(dam, miles, date)` now uses
   floorRatio when given a date (oxygen.js, o2catch, wheretofish pass it); old August table = fallback only.
   Lake setup visibility now defaults blank = Corps typical for the spot/date (placeholder shows it); Today shows
