@@ -133,6 +133,15 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   corps_daily.json (water_temp_f, inflow_cfs, release_cfs, level_ft, rain_in per lake-local day; backfilled 2018–).
   CWMS values are [ms, value, quality]; −901 = missing.
 
+- Reports → "Clarity & color" (John 12-01; I'd promised it 12-01 and only built it when he asked): `ClarityReport.jsx`,
+  engine `lib/claritycolor.js` + test. Rows = groupstats records (lure stints). Visibility = logged secchi_ft unless
+  field_sources says "default" (then/else Corps typicalClarity for spot+date); old rows at exactly 2.5 ft = maybe the
+  old form default (counted, noted). Bands <2 / 2–3 / 3–4 / 4+ ft. Color = color_used else `colorText(lure_used)`
+  ("Brand - Model - Color, size": segments after the model, comma-first piece, size pieces dropped; 2-segment names
+  only when a comma follows). Families = lurefilter COLOR_FAMILIES (multi-membership) + "Other colors". Shows fish/hr
+  by band, family × band table (★ best with ≥3 h), top colors per band (≥2 h), headline for today's Corps-typical
+  band. Real log 12-01: <2 ft 0.4/hr, 2–3 1.1, 3–4 1.3, 4+ 2.1; 2–3 ft best = chrome & metallic 2.3.
+
 ## Engine port notes
 - Ported so far (11-10): `lib/py.js` (Python-exact rounding/sum/time helpers), `astro.js`, `weather.js`, `onwater.js`
   (+ thermocline), `scoring.js`, `calibration.js`. Parity: `npm test` runs `engine.test.js` against
