@@ -1,4 +1,4 @@
-// More: the other pages (History, My Stats, Leaderboard, Reports, Tackle Box, Punch list), the angler list (admins edit it),
+// More: the other pages (History, My Stats, Leaderboard, Reports, Lake Data, Tackle Box, Punch list), the angler list (admins edit it),
 // and the build stamp. Pages that aren't rebuilt yet say so.
 import { useEffect, useState } from "react";
 import Icon from "./Icon.jsx";
@@ -6,9 +6,9 @@ import { Appearance, BUILD, Head } from "./Shell.jsx";
 import { useElectronics } from "./lib/prefs.js";
 
 const PAGES = [["history", "Trip History", "history"], ["mystats", "My Stats", "user"], ["leaderboard", "Leaderboard", "trophy"], ["reports", "Reports", "chart"],
-  ["tackle", "Tackle Box", "tackle"], ["punch", "Punch list", "tools"]];
+  ["lakedata", "Lake Data", "wave"], ["tackle", "Tackle Box", "tackle"], ["punch", "Punch list", "tools"]];
 
-const READY = new Set(["history", "mystats", "tackle", "leaderboard", "reports", "punch"]);
+const READY = new Set(["history", "mystats", "tackle", "leaderboard", "reports", "lakedata", "punch"]);
 
 export default function MoreScreen({ active, db, me, demo, onMenu, save, toast, theme, onSignOut, onOpen }) {
   const [users, setUsers] = useState(null);

@@ -10,6 +10,7 @@ import TackleScreen from "./TackleScreen.jsx";
 import LeaderboardScreen from "./LeaderboardScreen.jsx";
 import ReportsScreen from "./ReportsScreen.jsx";
 import MyStatsScreen from "./MyStatsScreen.jsx";
+import LakeDataScreen from "./LakeDataScreen.jsx";
 import PunchScreen from "./PunchScreen.jsx";
 import PunchSheet, { captureContext } from "./PunchSheet.jsx";
 import MapScreen from "./MapScreen.jsx";
@@ -148,6 +149,7 @@ export default function App() {
       <LeaderboardScreen {...common} active={tab === "more" && page === "leaderboard"} trips={trips} spots={spots.items} onBack={() => setPage(null)} />
       <MyStatsScreen {...common} active={tab === "more" && page === "mystats"} trips={trips} spots={spots.items} onBack={() => setPage(null)} />
       <ReportsScreen {...common} active={tab === "more" && page === "reports"} trips={trips} weather={weather} waterLog={waterLog} spots={spots.items} onBack={() => setPage(null)} />
+      <LakeDataScreen {...common} active={tab === "more" && page === "lakedata"} waterLog={waterLog} corps={corps.value} onBack={() => setPage(null)} />
       <PunchScreen {...common} active={tab === "more" && page === "punch"} version={punchVer} onAdd={(screen) => openNote(screen, "")} onBack={() => setPage(null)} />
       <PunchSheet open={!!noteCtx} ctx={noteCtx} db={db} me={me} toast={setToast} onClose={() => setNoteCtx(null)} onSaved={() => setPunchVer((v) => v + 1)} />
       <TabBar tab={tab} onTab={onTab} />

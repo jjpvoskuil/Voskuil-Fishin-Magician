@@ -142,6 +142,19 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   by band, family × band table (★ best with ≥3 h), top colors per band (≥2 h), headline for today's Corps-typical
   band. Real log 12-01: <2 ft 0.4/hr, 2–3 1.1, 3–4 1.3, 4+ 2.1; 2–3 ft best = chrome & metallic 2.3.
 
+- More → Lake Data (John 12-01, `LakeDataScreen.jsx` + `LakeCharts.jsx` (SVG TimeChart with band/refs/tap-drag tooltip,
+  HeatChart depth × date), engine `lib/lakedata.js` + test). Data = `web/public/lakedata/` profiles.json (all 1,120 dam
+  surveys 1966–2026), secchi.json (6 stations), daily.json (CWMS daily 2018– from deercast-data corps_daily.json),
+  fetched only when the page opens; days after the snapshot come live from CWMS (`fetchRecentDaily`), newer dam
+  surveys from fm_water_quality `profile`. Regenerate: `python3 -I web/tools/lake_history.py Nolin_COE_AllData.xlsx
+  corps_daily.json` (public USACE data, OK to commit). Tabs: Level & flow (range 90 d/1 y/3 y/since 2018: level vs
+  normal-for-date band + pools + Corps forecast, inflow/release log scale, released-water °F, rain), Oxygen (up to 3
+  year chips: surface O₂ vs normal 1989–last year, floor depth, depth heat chart, fall low by year, turnover date by
+  year), Temperature (surface °F, depth heat, surface−bottom), Clarity (typical Secchi dam/5.4/10.4 mi, summer
+  median by year per station), Raw data (any dam survey table, last 30 days of Corps numbers, Excel of everything).
+  Series colors = theme tokens --s1/--s2/--s3 (validated categorical blue/orange/aqua). Walk-through:
+  `python3 web/tools/lakedata_flow.py OUTDIR`.
+
 ## Engine port notes
 - Ported so far (11-10): `lib/py.js` (Python-exact rounding/sum/time helpers), `astro.js`, `weather.js`, `onwater.js`
   (+ thermocline), `scoring.js`, `calibration.js`. Parity: `npm test` runs `engine.test.js` against

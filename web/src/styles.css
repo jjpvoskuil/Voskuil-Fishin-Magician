@@ -429,3 +429,42 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .rank-why { display: grid; gap: 6px; }
 .rw-row { display: grid; grid-template-columns: 112px 1fr 132px; gap: 8px; align-items: center; font-size: 14px; }
 .rw-v { text-align: right; line-height: 1.2; }
+
+/* Lake Data (More → Lake Data, John 12-01): chart series = the validated categorical blue / orange / aqua */
+:root, [data-theme="light"] { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --band-fill: rgba(94, 102, 95, .16); --heat-low: #d03b3b; }
+[data-theme="dark"] { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --band-fill: rgba(196, 204, 197, .14); --heat-low: #e66767; }
+.ld-tabs { margin-top: 0; }
+.ld-b { display: flex; flex-direction: column; gap: 8px; }
+.ld-note { margin: 2px 0 0; line-height: 1.45; }
+.ld-src { margin: 4px 2px 0; line-height: 1.45; }
+.ld-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-2); }
+.ld-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ld-sw { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.ld-sw.dash { border-top-style: dashed; }
+.ld-sw.dot { border-top: 3px dotted var(--c); width: 18px; }
+.ld-sw.ref { border-top: 1.5px dashed var(--c); }
+.ld-sw.band { width: 14px; height: 10px; border: 0; border-radius: 2px; background: var(--c); }
+.ld-chart { position: relative; touch-action: pan-y; }
+.ld-svg { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; }
+.ld-grid { stroke: var(--line); stroke-width: 1; }
+.ld-tk { fill: var(--muted); font-size: 10px; font-family: var(--font); }
+.ld-ref { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.ld-reft { font-size: 9.5px; font-weight: 600; }
+.ld-guide { stroke: var(--text-2); stroke-width: 1; opacity: .5; }
+.ld-dot { stroke: var(--card); stroke-width: 1.5; }
+.ld-floor { stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; }
+.ld-sel { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.ld-tip { position: absolute; top: 0; transform: translate(-50%, -100%); margin-top: -4px; z-index: 2; pointer-events: none; background: var(--card);
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 14px var(--shadow); padding: 7px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.ld-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.ld-tip i.band { border-radius: 2px; background: var(--band-fill); }
+.ld-tip-heat { left: 50%; white-space: normal; width: min(320px, 92%); }
+.ld-depths { display: grid; grid-template-columns: repeat(4, auto); gap: 1px 10px; }
+.ld-years { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+.ld-years .chip { flex: none; }
+.ld-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ld-table th { text-align: right; font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.ld-table td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--line-soft); }
+.ld-table th:first-child, .ld-table td:first-child { text-align: left; }
+.ld-table tr.low td { background: color-mix(in srgb, var(--heat-low) 14%, transparent); }
+.ld-scroll { overflow-x: auto; margin: 0 -4px; }
