@@ -2,10 +2,10 @@
 // chartreuse" narrows the tackle box in one tap. An item can be in several color families ("chartreuse sexy shad").
 export const TYPE_FAMILIES = [
   ["Crankbaits", ["squarebill_crankbait", "medium_diving_crankbait", "deep_diving_crankbait", "lipless_crankbait"]],
-  ["Jerkbaits", ["suspending_jerkbait"]],
+  ["Jerkbaits", ["suspending_jerkbait", "twitch_bait"]],
   ["Bladed & spinners", ["chatterbait", "spinnerbait", "buzzbait", "blade_bait", "underspin"]],
-  ["Jigs", ["football_jig", "swim_jig"]],
-  ["Topwater", ["walking_topwater", "popper", "buzzbait", "hollow_body_frog"]],
+  ["Jigs", ["football_jig", "swim_jig", "flipping_jig"]],
+  ["Topwater", ["walking_topwater", "popper", "plopper", "buzzbait", "hollow_body_frog", "twitch_bait"]],
   ["Finesse", ["drop_shot", "ned_rig", "finesse_shaky_head", "wacky_rig_senko", "sp_trd"]],
   // Bait styles (#103) sit in the soft-plastics family; the old rig keys stay so not-yet-retyped items still match.
   ["Soft plastics", ["sp_worm", "sp_creature", "sp_fluke", "sp_paddle_tail", "sp_trd", "texas_rig_creature", "texas_rig_worm", "carolina_rig", "weightless_soft_plastic", "soft_swimbait", "drop_shot", "ned_rig", "finesse_shaky_head", "wacky_rig_senko"]],

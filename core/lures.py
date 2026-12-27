@@ -584,6 +584,67 @@ LURE_PROFILES = {
                          "around points, bluff ends and shad schools, mostly for a bigger bite rather than numbers. A "
                          "general pattern, not a Nolin-specific published one.",
     },
+    # Punch-list #112 (Matthew, 2026-12-27): plopper apart from popper, twitch bait apart from the suspending jerkbait,
+    # and a flipping / pitching jig. General patterns - not Nolin-documented like the seasonal entries above.
+    "plopper": {
+        "name": "Plopper (prop-tail topwater)",
+        "video_key": "plopper",
+        "vertical_style": "surface",
+        "colors": {
+            "Clear": ["Loon / natural shad", "Bone"],
+            "Green stained": ["Bone", "Chartreuse / white"],
+            "Brown stained": ["Firetiger", "Black / chartreuse"],
+            "Muddy": ["Black", "Solid chartreuse"],
+        },
+        "trailer": None,
+        "depth_range_ft": (0, 0), "depth_style": "",
+        "presentation": "Steady retrieve so the spinning tail plops and spits the whole way back - slow it down in calm "
+                         "or cool water, burn it when fish are chasing. Run it along bluff ends, points, riprap and "
+                         "over flats early and late; it covers water faster than a popper. A general pattern, not a "
+                         "Nolin-specific published one.",
+    },
+    "twitch_bait": {
+        "name": "Twitch Bait (floating minnow)",
+        "video_key": "twitch_bait",
+        "vertical_style": "column",
+        "colors": {
+            "Clear": ["Silver / black back", "Ghost minnow"],
+            "Green stained": ["Gold / black back", "Chartreuse shad"],
+            "Brown stained": ["Gold", "Firetiger"],
+            "Muddy": ["Firetiger", "Chartreuse / black back"],
+        },
+        "trailer": None,
+        "depth_range_ft": (0, 4), "depth_style": "twitched on or just under the surface",
+        "presentation": "A shallow floating minnow - twitch-twitch-pause so it darts just under the surface and floats "
+                         "back up on the pause. Best over shallow points, wood and shad flickering on top, and in "
+                         "warmer water than a suspending jerkbait. A general pattern, not a Nolin-specific published "
+                         "one.",
+    },
+    "flipping_jig": {
+        "name": "Flipping / Pitching Jig",
+        "video_key": "flipping_jig",
+        "vertical_style": "bottom",
+        "colors": {
+            "Clear": ["Green pumpkin", "Brown / purple"],
+            "Green stained": ["Green pumpkin / chartreuse", "Black / blue"],
+            "Brown stained": ["Black / blue", "Brown / orange"],
+            "Muddy": ["Black / blue", "Black / red"],
+        },
+        "trailer": {
+            "type": "Craw or chunk trailer",
+            "colors": {
+                "Clear": ["Green pumpkin", "Watermelon red"],
+                "Green stained": ["Green pumpkin", "Black / blue"],
+                "Brown stained": ["Black / blue", "Brown / orange"],
+                "Muddy": ["Black / blue", "Black"],
+            },
+        },
+        "depth_range_ft": (1, 15), "depth_style": "dropped into cover and hopped on bottom",
+        "presentation": "A heavier-wire, weedguard jig flipped or pitched quietly to laydowns, docks, stumps and "
+                         "rock - let it fall on slack line (most bites come on the drop), hop it once or twice, then "
+                         "pick it up and drop it on the next target. A general pattern, not a Nolin-specific published "
+                         "one.",
+    },
 }
 
 
@@ -1526,6 +1587,12 @@ _CATEGORY_KEYWORD_RULES = [
     ("underspin", ["underspin", "under spin", "under-spin"]),
     ("hard_swimbait", ["glide bait", "glidebait", "s-waver", "hard swimbait", "jointed swimbait", "multi-joint",
                        "multi joint", "gantarel"]),
+    # Punch-list #112: plopper before popper; twitch baits before the generic jerkbait rule; flipping jigs before swim/football.
+    ("plopper", ["plopper", "prop tail", "prop-tail", "proptail"]),
+    ("twitch_bait", ["twitch bait", "twitchbait", "twitchin", "twitching rap", "floating minnow", "original floater",
+                     "floating rapala"]),
+    ("flipping_jig", ["flipping jig", "flippin jig", "flippin' jig", "flippin\u2019 jig", "flipping/pitching",
+                      "pitching jig", "pitchin jig", "pitchin' jig", "pitchin\u2019 jig", "flip jig"]),
     ("buzzbait", ["buzzbait", "buzz bait", "buzz king"]),
     ("walking_topwater", ["walking topwater", "walk the dog", "spook", "walking bait"]),
     ("popper", ["popper"]),

@@ -3,7 +3,7 @@ from core.videos import get_videos_for, get_videos_by_key, VIDEO_LIBRARY
 
 
 # Punch-list #102 (2026-11-14): new types added without hand-verified videos yet - they show a YouTube search link.
-NO_CURATED_VIDEO_YET = {"underspin", "hard_swimbait"}
+NO_CURATED_VIDEO_YET = {"underspin", "hard_swimbait", "plopper", "twitch_bait", "flipping_jig"}  # + #112 (12-27)
 
 
 def test_every_lure_profile_video_key_has_curated_videos():

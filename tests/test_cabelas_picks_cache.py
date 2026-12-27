@@ -86,7 +86,7 @@ def test_real_cache_file_has_two_picks_for_every_lure_profile_category():
     # Punch-list #102 (2026-11-14): underspin + hard swimbait were added from the phone web app, where Cabela's can't
     # be searched (CORS/403); they have no curated picks yet and fall back to the "Find on Cabela's" search link. They
     # are never in the seasonal first/second-choice lists, so the engine doesn't offer them as gaps.
-    no_curated_picks_yet = {"underspin", "hard_swimbait"}
+    no_curated_picks_yet = {"underspin", "hard_swimbait", "plopper", "twitch_bait", "flipping_jig"}  # + #112 (12-27)
     for key, profile in LURE_PROFILES.items():
         if key in no_curated_picks_yet:
             continue

@@ -407,6 +407,12 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   No signal (John 12-27): PhotoField checks navigator.onLine first, gives up after UPLOAD_WAIT 25 s (withTimeout),
   shows a red "No signal" line with ↻ Try again (keeps the shrunk photo) / Skip photo; Save fish is never disabled
   (saving mid-upload leaves the photo off). Fish rows themselves save through the outbox, which works offline.
+- #112 (Matthew 12-27) new engine types plopper, twitch_bait, flipping_jig (core/lures.py profiles + tagger rules incl.
+  curly-apostrophe flippin’/pitchin’; re-exported lures.data.json, lure fixtures, fm-lure-scan = 29 types → John must
+  redeploy fm-lure-scan). General patterns; not in seasonal lists, no curated Cabela's picks/videos (tests exempt them).
+  lurefilter: plopper → Topwater, twitch_bait → Jerkbaits + Topwater, flipping_jig → Jigs (flipping jig asks for a trailer).
+  Live retype = tackle_retype_2026-12-27.sql sent to John (Whopper Plopper → plopper; Turtle Head Flippin'/Pitchin',
+  Bitchin' Pitchin' Finesse, Denny Brauer Premier → flipping_jig); no trips used them. Not committed.
 
 ## Map photo + depth reference (John 11-14 evening)
 - Esri World Imagery here shows Nolin drawn down; depth lines were drawn only below TODAY's level (504.7 ft on 11-14),
