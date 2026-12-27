@@ -404,6 +404,9 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   policies cover any folder; nightly backup copies the whole bucket). Stored on the fish: photos [{path, thumb}];
   old count-only rows get conditions.photos via History edit. History view shows thumbnails, tap = full size; Live
   catch line shows 📷. Removing a photo only drops the reference (file stays in Storage).
+  No signal (John 12-27): PhotoField checks navigator.onLine first, gives up after UPLOAD_WAIT 25 s (withTimeout),
+  shows a red "No signal" line with ↻ Try again (keeps the shrunk photo) / Skip photo; Save fish is never disabled
+  (saving mid-upload leaves the photo off). Fish rows themselves save through the outbox, which works offline.
 
 ## Map photo + depth reference (John 11-14 evening)
 - Esri World Imagery here shows Nolin drawn down; depth lines were drawn only below TODAY's level (504.7 ft on 11-14),

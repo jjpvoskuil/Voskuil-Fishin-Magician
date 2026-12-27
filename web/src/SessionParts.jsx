@@ -218,9 +218,8 @@ function FishForm({ lure, onClose, onSave, initial, db }) {
   const [lb, setLb] = useState(w0[0]), [oz, setOz] = useState(w0[1]), [len, setLen] = useState(l0);
   const [hits, setHits] = useState(initial?.hit_types || []);
   const [style, setStyle] = useState(initial ? initial.retrieve_style || "" : last.style || ""), [speed, setSpeed] = useState(initial ? initial.retrieve_speed || "" : last.speed || "Medium");
-  const [photos, setPhotos] = useState(initial?.photos || []), [uploading, setUploading] = useState(false);
+  const [photos, setPhotos] = useState(initial?.photos || []);
   const save = () => {
-    if (uploading) return;
     const weighed = lb !== "" || oz !== "";
     if (!initial) try { localStorage.setItem(LAST, JSON.stringify({ species, style, speed })); } catch { /* ignore */ }
     // in edit mode an untouched weight/length keeps its exact stored value (dropdowns are whole oz / whole inches)
@@ -231,7 +230,7 @@ function FishForm({ lure, onClose, onSave, initial, db }) {
   return (
     <Sheet open title={`${initial ? "Edit fish" : "Log a fish"} · ${lure.lure_used}`} onClose={onClose}>
       <div className="setup">
-        <button className="btn primary wide big" disabled={uploading} onClick={save}>{uploading ? "Saving the photo…" : initial ? "Save changes" : "Save fish"}</button>
+        <button className="btn primary wide big" onClick={save}>{initial ? "Save changes" : "Save fish"}</button>
         <div className="field">Species
           <div className="chips">{FISH_SPECIES_OPTIONS.map((s) => <button type="button" key={s} className={`chip ${species === s ? "on" : ""}`} aria-pressed={species === s} onClick={() => setSpecies(s)}>{s.replace(" (type in species)", "…")}</button>)}</div>
         </div>
@@ -246,7 +245,7 @@ function FishForm({ lure, onClose, onSave, initial, db }) {
         </div>
         <label className="field">Retrieve<select value={style} onChange={(e) => setStyle(e.target.value)}><option value="">—</option>{RETRIEVE_STYLE_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></label>
         <div className="field">Speed<div className="seg">{RETRIEVE_SPEED_OPTIONS.map((o) => <button type="button" key={o} className={speed === o ? "on" : ""} onClick={() => setSpeed(o)}>{o}</button>)}</div></div>
-        {db?.uploadFishPhoto && <PhotoField db={db} photos={photos} onChange={setPhotos} onBusy={setUploading} />}
+        {db?.uploadFishPhoto && <PhotoField db={db} photos={photos} onChange={setPhotos} />}
         <p className="muted small">Only the species is needed — weight, length, photo and the rest are optional.</p>
       </div>
     </Sheet>

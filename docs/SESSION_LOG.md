@@ -109,3 +109,4 @@
 - New: fish photos on catches and in History edit (private bucket, fish/ folder). 91 tests pass.
 - John/Matthew to mark #106/#108/#110/#111 Done in the Punch list (sandbox can't reach Supabase). #30 stays someday.
 - web/tools/session_flow.py is stale since #103 (Roboworm now opens the rig sheet) — fix when next touched.
+- Photo upload with no signal: immediate message when offline, 25 s give-up on weak signal, Try again / Skip photo; Save never blocked.

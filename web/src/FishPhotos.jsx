@@ -18,27 +18,52 @@ export function usePhotoUrls(db, paths) {
   return urls;
 }
 
-/** Edit a list of photos: thumbnails with ×, plus "Add a photo" (iPhone offers Take Photo or Photo Library). */
+/** Edit a list of photos: thumbnails with ×, plus "Add a photo" (iPhone offers Take Photo or Photo Library).
+ *  No signal (John 12-27): says so right away when the phone is offline, gives up after UPLOAD_WAIT ms on a weak signal,
+ *  keeps the shrunk photo for "Try again", and never blocks saving the fish. */
+export const UPLOAD_WAIT = 25000;
+const NO_SIGNAL = "No signal — the photo wasn't saved. You can save the fish now and add the photo later from Trip History, or try again when you have coverage.";
+export function withTimeout(promise, ms) {
+  let t;
+  return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error("timeout")), ms); })]).finally(() => clearTimeout(t));
+}
 export function PhotoField({ db, photos = [], onChange, onBusy, label = "Photo" }) {
   const input = useRef(null);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(null), [held, setHeld] = useState(null);
   const urls = usePhotoUrls(db, photos.map((p) => p.thumb));
-  const add = async (file) => {
-    if (!file) return;
+  const latest = useRef(photos); latest.current = photos;
+  const upload = async (prepared) => {
     setBusy(true); onBusy?.(true); setErr(null);
-    try { const ref = await db.uploadFishPhoto(await preparePhoto(file)); onChange([...photos, ref]); }
-    catch (e) { setErr(`Couldn't save the photo (${e?.message || e}). Try again, or add it later from Trip History.`); }
-    finally { setBusy(false); onBusy?.(false); if (input.current) input.current.value = ""; }
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+      const ref = await withTimeout(db.uploadFishPhoto(prepared), UPLOAD_WAIT);
+      setHeld(null); onChange([...latest.current, ref]);
+    } catch (e) {
+      setHeld(prepared);
+      const m = String(e?.message || e);
+      setErr(/offline|timeout|fetch|network|load failed/i.test(m) ? NO_SIGNAL : `Couldn't save the photo (${m}). Try again, or add it later from Trip History.`);
+    } finally { setBusy(false); onBusy?.(false); }
+  };
+  const add = async (file) => {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    let prepared;
+    try { prepared = await preparePhoto(file); } catch (e) { setErr(String(e?.message || e)); return; }
+    upload(prepared);
   };
   return <div className="field">{label}
     <div className="fish-photos">
       {photos.map((p, i) => <span key={p.path} className="fp-thumb">
         {urls[p.thumb] ? <img src={urls[p.thumb]} alt={`Fish photo ${i + 1}`} /> : <span className="fp-ph">📷</span>}
         <button type="button" aria-label="Remove this photo" onClick={() => onChange(photos.filter((_, j) => j !== i))}>×</button></span>)}
-      <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Saving photo…" : photos.length ? "📷 Add another" : "📷 Add a photo"}</button>
+      {held && !busy
+        ? <><button type="button" className="btn" onClick={() => upload(held)}>↻ Try again</button>
+          <button type="button" className="btn" onClick={() => { setHeld(null); setErr(null); }}>Skip photo</button></>
+        : <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Saving photo…" : photos.length ? "📷 Add another" : "📷 Add a photo"}</button>}
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => add(e.target.files?.[0])} />
     </div>
-    {err && <span className="muted small" style={{ color: "var(--bad)" }}>{err}</span>}
+    {busy && <span className="muted small">Uploading — you can still save the fish; if you save before it finishes, add the photo later from Trip History.</span>}
+    {err && <span className="small fp-err" role="alert">{err}</span>}
   </div>;
 }
 
