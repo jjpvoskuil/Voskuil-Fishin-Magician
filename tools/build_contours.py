@@ -225,9 +225,39 @@ def main(out):
     if topo_E is not None:
         doc["source"] += " Where the 1953/54 pre-dam USGS 1:24,000 topo maps reach, the bottom below it is read from them (est=2)."
         p.write_text(json.dumps(doc, separators=(",", ":")))
+    write_bottom_png(out, surface, lake, x0, y1, to_ky)
     print(f"wrote {p}: {len(lines)} lines, {kept_pts} points, {p.stat().st_size / 1e6:.1f} MB "
           f"(measured {sum(1 for l in lines if not l['est'])}, estimated {sum(1 for l in lines if l['est'])}) "
           f"in {time.time() - t0:.0f}s")
+
+
+def write_bottom_png(out, surface, lake, x0, y1, to_ky):
+    """bottom.png + bottom.json (punch #106, Matthew 11-18): the lake bottom elevation on a plain lat/lon grid (~11 m),
+    so the map can paint what is dry at today's level over the summer photo. Gray = (elevation − OFF) × SCALE inside the
+    lake (alpha 255), transparent outside. Over Nolin's ~0.15° the lat/lon grid vs Leaflet's Mercator differs < 5 m."""
+    from PIL import Image
+    OFF, SCALE, DLAT, DLON = 440.0, 2.0, 0.0001, 0.000125
+    rr, cc = np.nonzero(lake)
+    H, W = lake.shape
+    xs = x0 + (np.array([cc.min(), cc.max() + 1])) * PIX; ys = y1 - (np.array([rr.min(), rr.max() + 1])) * PIX
+    to_ll = Transformer.from_crs("EPSG:3089", "EPSG:4326", always_xy=True)
+    lons, lats = to_ll.transform(np.array([xs[0], xs[1], xs[0], xs[1]]), np.array([ys[0], ys[0], ys[1], ys[1]]))
+    w0, e0, s0, n0 = min(lons) - 0.001, max(lons) + 0.001, min(lats) - 0.001, max(lats) + 0.001
+    nx, ny = int(math.ceil((e0 - w0) / DLON)), int(math.ceil((n0 - s0) / DLAT))
+    glon = w0 + (np.arange(nx) + 0.5) * DLON; glat = n0 - (np.arange(ny) + 0.5) * DLAT
+    LON, LAT = np.meshgrid(glon, glat)
+    X, Y = to_ky.transform(LON, LAT)
+    r = np.floor((y1 - Y) / PIX).astype(int); c = np.floor((X - x0) / PIX).astype(int)
+    ok = (r >= 0) & (r < H) & (c >= 0) & (c < W)
+    rcl, ccl = np.clip(r, 0, H - 1), np.clip(c, 0, W - 1)
+    inl = ok & lake[rcl, ccl]
+    e = surface[rcl, ccl]
+    g = np.where(inl, np.clip(np.round((e - OFF) * SCALE), 0, 254), 0).astype("uint8")
+    a = np.where(inl, 255, 0).astype("uint8")
+    Image.fromarray(np.dstack([g, a]), "LA").save(out / "bottom.png")
+    (out / "bottom.json").write_text(json.dumps({"bounds": [[round(s0, 6), round(w0, 6)], [round(n0, 6), round(e0, 6)]], "offset": OFF, "scale": SCALE,
+        "size": [nx, ny], "note": "elevation ft = gray / scale + offset; alpha 0 = outside the lake (ground above 516 ft)"}))
+    print(f"wrote bottom.png {nx}x{ny} ({(out / 'bottom.png').stat().st_size / 1e6:.2f} MB)")
 
 
 def suggest(surface, lake, seen, unseen, d_ch, slope, edge_wl, x0, y1, to_ll):
