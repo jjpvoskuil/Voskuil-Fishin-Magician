@@ -51,3 +51,15 @@ test("edit keeps totals consistent and marks changed fields as yours", () => {
   assert.equal(e.water_clarity, "Muddy");
   assert.deepEqual(fishTotals([]), { fish_caught: 0, biggest_fish_lb: null });
 });
+
+test("#111 reselecting the lure from the tackle box rewrites name, rig, item and trailer", () => {
+  const row = { trip_id: "t1", trip_date: "2026-12-20", segment: "Morning", lure_used: "Zoom - Trick Worm - Junebug", color_used: "",
+    conditions: { lure_category: "texas_rig_worm", item_id: "old", bait_style: "sp_worm", trailer_used: false, secchi_ft: 3, source: "spot_session", fish: [] } };
+  const [out] = applyLegEdit([row], { cond: { secchi_ft: 3 }, changed: [], lures: { t1: { lure_used: "Zoom - Trick Worm - Green Pumpkin", item_id: "new", lure_category: "drop_shot",
+    bait_style: "sp_worm", color_used: "", trailer_used: true, trailer_name: "Rage Craw", trailer_color: "Black", trailer_category: "sp_creature" } } }, null);
+  assert.equal(out.lure_used, "Zoom - Trick Worm - Green Pumpkin");
+  assert.equal(out.conditions.item_id, "new"); assert.equal(out.conditions.lure_category, "drop_shot");
+  assert.equal(out.conditions.trailer_category, "sp_creature"); assert.equal(out.conditions.trailer_name, "Rage Craw");
+  const [same] = applyLegEdit([row], { cond: { secchi_ft: 3 }, changed: [], lures: {} }, null);
+  assert.equal(same.conditions.item_id, "old"); assert.equal(same.conditions.bait_style, "sp_worm");
+});

@@ -45,10 +45,11 @@ export const DIMENSIONS = [
   ["year", "Year", (x) => (x.date ? [x.date.slice(0, 4), x.date.slice(0, 4)] : null)],
 ];
 
-const acc = () => ({ fish: 0, lbs: 0, weighed: 0, hours: 0, outings: new Set(), hit: new Set(), big: null, long: null, first: null, last: null, rows: 0 });
+const acc = () => ({ fish: 0, lbs: 0, weighed: 0, hours: 0, outings: new Set(), hit: new Set(), days: new Set(), dayHit: new Set(), big: null, long: null, first: null, last: null, rows: 0 });
 function add(a, x) {
   const n = x.fish.reduce((s, f) => s + f.count, 0);
   a.rows += 1; a.fish += n; a.hours += x.hours; a.outings.add(x.outing); if (n > 0) a.hit.add(x.outing);
+  if (x.date) { const dk = `${x.date}|${x.owner || x.angler}`; a.days.add(dk); if (n > 0) a.dayHit.add(dk); } // angler-days (#108)
   for (const f of x.fish) {
     if (f.w > 0) { a.lbs += f.w * f.count; a.weighed += f.count; if (!a.big || f.w > a.big.w) a.big = { ...f, date: x.date, angler: x.angler }; }
     if (f.len > 0 && (!a.long || f.len > a.long.len)) a.long = { ...f, date: x.date, angler: x.angler };
@@ -56,13 +57,14 @@ function add(a, x) {
   if (x.date) { if (!a.first || x.date < a.first) a.first = x.date; if (!a.last || x.date > a.last) a.last = x.date; }
 }
 /** Raw totals → the numbers shown. Also used by the custom boards (they keep their own filtered totals). */
-export function derive({ fish, lbs, weighed, hours, uses, usesWithFish, biggest = null, longest = null, first = null, last = null }) {
-  return { fish, lbs, weighed, hours, uses, usesWithFish, biggest, longest, first, last,
+export function derive({ fish, lbs, weighed, hours, uses, usesWithFish, biggest = null, longest = null, first = null, last = null, days = null, daysWithFish = null }) {
+  return { fish, lbs, weighed, hours, uses, usesWithFish, biggest, longest, first, last, days, daysWithFish,
+    fishPerDay: days ? fish / days : null, daySuccess: days ? daysWithFish / days : null,
     lbsPerFish: weighed ? lbs / weighed : null, fishPerHour: hours > 0 ? fish / hours : null,
     fishPerUse: uses ? fish / uses : null, successRate: uses ? usesWithFish / uses : null };
 }
 const finish = (a) => derive({ fish: a.fish, lbs: a.lbs, weighed: a.weighed, hours: a.hours, uses: a.outings.size, usesWithFish: a.hit.size,
-  biggest: a.big, longest: a.long, first: a.first, last: a.last });
+  biggest: a.big, longest: a.long, first: a.first, last: a.last, days: a.days.size, daysWithFish: a.dayHit.size });
 
 /** Stats for a list of records (already filtered). */
 export function summarize(recs) { const a = acc(); for (const x of recs) add(a, x); return finish(a); }
@@ -77,16 +79,23 @@ export function breakdown(recs, dim) {
     .sort(ordered ? (p, q) => p.key.localeCompare(q.key) : (p, q) => q.stats.fish - p.stats.fish || (q.stats.fishPerHour ?? -1) - (p.stats.fishPerHour ?? -1) || p.label.localeCompare(q.label));
 }
 
-/** The stat tiles: [label, value, note?]. */
-export function statTiles(s) {
+/** The stat tiles: [label, value, note?]. byDay adds fish per day + days with fish (#108, My Stats Overall); a "day" is
+ *  one angler on one date, so Everyone counts each angler's day separately. */
+export function statTiles(s, { byDay = false, everyone = false } = {}) {
   const pct = s.successRate == null ? "–" : `${Math.round(s.successRate * 100)}%`;
+  const dayWord = everyone ? "angler-day" : "day";
+  const days = byDay && s.days ? [
+    ["Fish / day", s.fishPerDay.toFixed(2), `${s.days} ${dayWord}${s.days === 1 ? "" : "s"} fished`],
+    ["Days with fish", `${Math.round(s.daySuccess * 100)}%`, `${s.daysWithFish} of ${s.days} ${dayWord}s`],
+  ] : [];
   return [
     ["Fish", String(s.fish)],
     ["Total weight", s.lbs > 0 ? formatWeightLbOz(s.lbs) : "–", s.weighed && s.weighed < s.fish ? `${s.weighed} of ${s.fish} weighed` : null],
     ["Lbs / fish", s.lbsPerFish == null ? "–" : `${s.lbsPerFish.toFixed(2)} lb`],
     ["Fish / hr", s.fishPerHour == null ? "–" : s.fishPerHour.toFixed(2), s.hours > 0 ? `${s.hours.toFixed(1)} h fished` : "no timed stints"],
     ["Fish / use", s.fishPerUse == null ? "–" : s.fishPerUse.toFixed(2), `${s.uses} use${s.uses === 1 ? "" : "s"}`],
-    ["Success rate", pct, s.uses ? `${s.usesWithFish} of ${s.uses} with fish` : null],
+    ["Success rate", pct, s.uses ? `${s.usesWithFish} of ${s.uses} outings with fish` : null],
+    ...days,
     ["Biggest", s.biggest ? formatWeightLbOz(s.biggest.w) : "–", s.biggest ? s.biggest.species : null],
     ["Longest", s.longest ? `${s.longest.len.toFixed(1)} in` : "–", s.longest ? s.longest.species : null],
   ];

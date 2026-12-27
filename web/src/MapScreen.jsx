@@ -18,6 +18,7 @@ import { likeLabel, rowFilter } from "./lib/wheretofish.js";
 import { useLakeCtx, useTodayLake } from "./WhereReport.jsx";
 import { lakeNowNaive, lakeToday } from "./lib/weather.js";
 import { FACTOR_LABEL, rankTries } from "./lib/tryrank.js";
+import { dryMask } from "./lib/drymask.js";
 import ATTRACTORS from "./lib/data/attractors.json" with { type: "json" };
 
 export const LOCATION_TYPES = ["Main-lake point", "Secondary / pocket point", "Flat", "Creek channel / ledge", "Rock face / bluff", "Riprap", "Boat dock",
@@ -48,6 +49,18 @@ const BASES = {
 
 // depth contours (tools/build_contours.py → web/public/depth/contours.json): bottom ELEVATION lines; depth = level − e
 let contoursPromise = null;
+let bottomPromise = null;
+const loadBottom = () => (bottomPromise ||= (async () => {
+  const base = import.meta.env.BASE_URL;
+  const meta = await (await fetch(`${base}depth/bottom.json`)).json();
+  const img = new Image(); img.src = `${base}depth/bottom.png`; await img.decode();
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, c.width, c.height);
+  const [[s, w], [n, e]] = meta.bounds, mid = ((s + n) / 2) * Math.PI / 180;
+  const cellAcres = ((n - s) / c.height * 364000) * ((e - w) / c.width * 364000 * Math.cos(mid)) / 43560;  // ft per degree ≈ 364,000
+  return { meta: { ...meta, cellAcres }, px };
+})().catch((err) => { bottomPromise = null; throw err; }));
 const loadContours = () => (contoursPromise ||= fetch(`${import.meta.env.BASE_URL}depth/contours.json`).then((r) => { if (!r.ok) throw new Error("no contours yet"); return r.json(); })
   .catch((e) => { contoursPromise = null; throw e; }));
 let suggPromise = null;
@@ -131,6 +144,26 @@ export default function MapScreen({ active, db, me, demo, onMenu, trips, waterLo
     layers.current.depth = g.addTo(m);
     layers.current.spots?.bringToFront?.();
   }, [f.depth, contours, level, zoom]);
+
+  // ---- #106 (Matthew 11-18): with "Today" picked, tint the lake bottom that's dry at today's level over the (summer,
+  // full-pool) photo, so the photo shows today's lake instead of only the lines moving. Data: public/depth/bottom.png.
+  const [dryInfo, setDryInfo] = useState(null);
+  useEffect(() => {
+    const m = map.current; if (!m) return;
+    layers.current.dry?.remove(); layers.current.dry = null; setDryInfo(null);
+    if (!f.depth || !f.satellite || atSummer || todayLevel == null || todayLevel >= SUMMER_POOL_FT - 0.5) return;
+    let live = true;
+    loadBottom().then(({ meta, px }) => {
+      if (!live) return;
+      const { data, dry } = dryMask(px, meta, todayLevel);
+      const c = document.createElement("canvas"); c.width = px.width; c.height = px.height;
+      c.getContext("2d").putImageData(new ImageData(data, px.width, px.height), 0, 0);
+      layers.current.dry = L.imageOverlay(c.toDataURL("image/png"), meta.bounds, { interactive: false, className: "dry-mask" }).addTo(m);
+      layers.current.depth?.bringToFront?.(); layers.current.spots?.bringToFront?.();
+      setDryInfo({ acres: Math.round(dry * meta.cellAcres) });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [f.depth, f.satellite, atSummer, todayLevel]);
 
   // depth numbers along the drawn lines (John 11-11): only on screen, ~1 per 280 px of line, never within 75 px of
   // another, max 45 — recomputed after each pan/zoom
@@ -261,7 +294,7 @@ export default function MapScreen({ active, db, me, demo, onMenu, trips, waterLo
           <button className="btn primary big" onClick={saveHere}>📍 Save where I am</button>
           <button className="btn big" onClick={() => setPanel("filters")}>🔥 Hot spots{filtersOn ? ` (${filtersOn})` : ""}</button>
         </div>
-        <div className="map-hint">{f.depth && level != null ? `Depth from ${levelText} · solid = lidar · dashed = estimate` : f.satellite ? `${f.photo === "sharp" ? "❄️ Winter photo, lake drawn down" : "☀️ Summer photo, lake near full pool"} · press and hold to pin a spot` : "Press and hold anywhere to pin a spot"}</div>
+        <div className="map-hint">{f.depth && level != null ? `Depth from ${levelText}${dryInfo ? ` · tan = dry today (~${dryInfo.acres.toLocaleString()} acres)` : ""} · solid = lidar · dashed = estimate` : f.satellite ? `${f.photo === "sharp" ? "❄️ Winter photo, lake drawn down" : "☀️ Summer photo, lake near full pool"} · press and hold to pin a spot` : "Press and hold anywhere to pin a spot"}</div>
         {f.depth && <div className="map-level seg" role="radiogroup" aria-label="Depths measured from">
           <button className={!atSummer ? "on" : ""} aria-pressed={!atSummer} onClick={() => setF({ depthAt: "today" })}>Today{todayLevel != null ? ` ${todayLevel.toFixed(1)}` : ""}</button>
           <button className={atSummer ? "on" : ""} aria-pressed={atSummer} onClick={() => setF({ depthAt: "summer" })}>Summer pool {SUMMER_POOL_FT}</button>

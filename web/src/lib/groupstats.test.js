@@ -23,7 +23,7 @@ test("summarize: weight, per fish, per hour, uses = outings, success rate", () =
   assert.equal(s.fishPerUse.toFixed(2), "1.67"); assert.equal(Math.round(s.successRate * 100), 67);
   assert.equal(s.biggest.w, 3); assert.equal(s.longest.len, 17); assert.deepEqual([s.first, s.last], ["2026-11-01", "2026-11-04"]);
   const tiles = Object.fromEntries(statTiles(s).map(([k, v, n]) => [k, [v, n]]));
-  assert.deepEqual(tiles["Success rate"], ["67%", "2 of 3 with fish"]);
+  assert.deepEqual(tiles["Success rate"], ["67%", "2 of 3 outings with fish"]);
   assert.deepEqual(tiles["Total weight"], ["6 lb", "3 of 5 weighed"]);
 });
 test("breakdown: most fish first; months/temps in order; unreliable temps skipped", () => {
@@ -41,4 +41,18 @@ test("custom boards carry the same stats per row (filters applied)", () => {
   assert.deepEqual([s.fish, s.uses, s.usesWithFish, s.hours, s.lbs], [5, 3, 2, 6.5, 6]);
   const warm = runBoard(rows, cleanSpec({ measure: "fish", by: "lure", temp_min: 50 }, {})).rows[0].stats;
   assert.deepEqual([warm.fish, warm.uses], [3, 2]);   // the 49 °F outing is filtered out
+});
+
+test("#108 fish per day + days with fish count angler-days", () => {
+  const rows = [
+    { trip_id: "a", session_id: "s1", owner: "j", trip_date: "2026-06-01", conditions: { fish: [{ species: "Largemouth", count: 3 }] } },
+    { trip_id: "b", session_id: "s1", owner: "j", trip_date: "2026-06-01", conditions: {} },
+    { trip_id: "c", session_id: "s2", owner: "j", trip_date: "2026-06-02", conditions: {} },
+    { trip_id: "d", session_id: "s3", owner: "m", trip_date: "2026-06-02", conditions: { fish: [{ species: "Largemouth", count: 1 }] } },
+  ];
+  const s = summarize(records(rows));
+  assert.equal(s.days, 3); assert.equal(s.daysWithFish, 2); assert.equal(s.fishPerDay, 4 / 3);
+  const t = Object.fromEntries(statTiles(s, { byDay: true, everyone: true }).map(([k, v, n]) => [k, [v, n]]));
+  assert.deepEqual(t["Fish / day"], ["1.33", "3 angler-days fished"]); assert.deepEqual(t["Days with fish"], ["67%", "2 of 3 angler-days"]);
+  assert.equal(statTiles(s).some(([k]) => k === "Fish / day"), false);
 });

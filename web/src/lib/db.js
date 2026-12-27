@@ -76,6 +76,13 @@ export function supabaseDb(sb, email) {
       ok(await bucket().upload(`${stem}_thumb.jpg`, thumb, { contentType: "image/jpeg" }));
       return { image_path: `${stem}.jpg`, thumb_path: `${stem}_thumb.jpg` };
     },
+    /** Fish photos (John 12-27): same private bucket, folder fish/ → {path, thumb}. */
+    async uploadFishPhoto({ full, thumb }) {
+      const stem = `fish/${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${rnd()}`;
+      ok(await bucket().upload(`${stem}.jpg`, full, { contentType: "image/jpeg" }));
+      ok(await bucket().upload(`${stem}_thumb.jpg`, thumb, { contentType: "image/jpeg" }));
+      return { path: `${stem}.jpg`, thumb: `${stem}_thumb.jpg` };
+    },
     removePhotos: async (paths) => { const p = paths.filter(Boolean); if (p.length) ok(await bucket().remove(p)); },
     /** Temporary private links for photos: {path: url}, cached until shortly before they expire. */
     async photoUrls(paths) {
@@ -143,6 +150,11 @@ export function demoDb(seed, email = "demo@example.com") {
       const url = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(thumb); });
       const path = `lures/${itemId}-${rnd()}_thumb.jpg`; (st.photos ||= {})[path] = url; save();
       return { image_path: path, thumb_path: path };
+    },
+    async uploadFishPhoto({ thumb }) {
+      const url = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(thumb); });
+      const path = `fish/demo-${rnd()}_thumb.jpg`; (st.photos ||= {})[path] = url; save();
+      return { path, thumb: path };
     },
     removePhotos: async (paths) => { for (const p of paths) if (st.photos) delete st.photos[p]; save(); },
     photoUrls: async (paths) => Object.fromEntries(paths.filter((p) => st.photos?.[p]).map((p) => [p, st.photos[p]])),

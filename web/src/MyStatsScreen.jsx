@@ -51,7 +51,7 @@ export default function MyStatsScreen({ active, me, trips, spots, onBack, onMenu
         {!recs.length ? <p className="note-bar">No trips logged {f.who === "me" ? "by you " : ""}in this period yet.</p> : <>
           <section className="card">
             <div className="card-h"><span className="t">Overall</span><span className="muted small">{all.uses} outing{all.uses === 1 ? "" : "s"} · {days} day{days === 1 ? "" : "s"}</span></div>
-            <StatDetail stats={all} />
+            <StatDetail stats={all} byDay everyone={f.who === "all"} />
           </section>
 
           <section className="card">

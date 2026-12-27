@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Icon from "./Icon.jsx";
 import { Head } from "./Shell.jsx";
 import { NumberBox } from "./LakeSetup.jsx";
-import { ConditionsForm, FishSheet, conditionsSummary } from "./SessionParts.jsx";
+import { ConditionsForm, FishSheet, LurePicker, conditionsSummary } from "./SessionParts.jsx";
+import { PhotoField, PhotoStrip } from "./FishPhotos.jsx";
 import { Multi, Pick, Sheet } from "./ui.jsx";
 import { parseConditions } from "./lib/calibration.js";
 import { buildSessions, fishTotals, lureTypeLabel, matches, summarize, applyLegEdit, LEG_CONDITION_KEYS } from "./lib/history.js";
@@ -35,7 +36,7 @@ function dateBounds(f) {
   return [null, null];
 }
 
-export default function HistoryScreen({ active, db, me, trips, spots, outbox, reloadTrips, onBack, onMenu, demo, toast }) {
+export default function HistoryScreen({ active, db, me, trips, spots, lures, outbox, reloadTrips, onBack, onMenu, demo, toast }) {
   const [f, setFState] = useState(readF);
   const setF = (patch) => setFState((x) => { const n = { ...x, ...patch }; try { localStorage.setItem(FKEY, JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const [more, setMore] = useState(false);
@@ -89,7 +90,7 @@ export default function HistoryScreen({ active, db, me, trips, spots, outbox, re
           {shown.length > limit && <button className="btn wide" onClick={() => setLimit(limit + 40)}>Show more ({shown.length - limit} left)</button>}
         </>}
       </div>
-      {open && <SessionSheet s={open} canEdit={canEdit(open)} spots={spots} onClose={() => setOpenKey(null)}
+      {open && <SessionSheet tackle={{ inventory: lures, db, trips }} s={open} canEdit={canEdit(open)} spots={spots} onClose={() => setOpenKey(null)}
         onSave={(rows) => { for (const r of rows) outbox.save(r); toast("Saved"); setTimeout(reloadTrips, 1200); }}
         onDelete={() => { for (const r of open.rows) outbox.remove(r.trip_id); setOpenKey(null); toast("Session deleted"); setTimeout(reloadTrips, 1200); }} />}
     </div>
@@ -113,16 +114,16 @@ function SessionCard({ s, onOpen }) {
 }
 
 /* ------------------------------------------------------------------ one session: view, edit, delete */
-function SessionSheet({ s, canEdit, spots, onClose, onSave, onDelete }) {
+function SessionSheet({ s, canEdit, spots, tackle, onClose, onSave, onDelete }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const multi = s.legs.length > 1;
   return <>
     <Sheet open={!confirm} title={`${dayLabel(s.date)} · ${s.angler || "Unspecified"}`} onClose={onClose}>
-      {editing ? <EditSession s={s} spots={spots} onCancel={() => setEditing(false)} onSave={(rows) => { onSave(rows); setEditing(false); }} />
+      {editing ? <EditSession s={s} spots={spots} tackle={tackle} onCancel={() => setEditing(false)} onSave={(rows) => { onSave(rows); setEditing(false); }} />
         : <div className="setup">
           {multi && <p className="note-bar">{s.locations.length > 1 ? `📍 Moved during this session: ${s.locations.join(" → ")}` : `🔄 Conditions were updated ${s.legs.length - 1}× at ${s.locations[0]}`}</p>}
-          {s.legs.map((leg, i) => <LegView key={i} leg={leg} n={multi ? `${i + 1} of ${s.legs.length}` : null} />)}
+          {s.legs.map((leg, i) => <LegView key={i} leg={leg} db={tackle?.db} n={multi ? `${i + 1} of ${s.legs.length}` : null} />)}
           {canEdit ? <div className="two"><button className="btn primary" onClick={() => setEditing(true)}>Edit</button>
             <button className="btn danger" onClick={() => setConfirm(true)}>Delete</button></div>
             : <p className="muted small">Only {s.angler || "the angler who logged it"} or an admin can change this session.</p>}
@@ -137,7 +138,7 @@ function SessionSheet({ s, canEdit, spots, onClose, onSave, onDelete }) {
   </>;
 }
 
-function LegView({ leg, n }) {
+function LegView({ leg, n, db }) {
   const c = parseConditions(leg.rows[0]);
   const cond = { ...S.CONDITION_FIELDS, ...Object.fromEntries(LEG_CONDITION_KEYS.filter((k) => c[k] != null).map((k) => [k, c[k]])) };
   return <div className="leg">
@@ -149,25 +150,27 @@ function LegView({ leg, n }) {
         <b>{r.lure_used || "Unspecified"}</b>
         <div className="muted small">{[lureTypeLabel(lc), lc.trailer_used && `+ ${lc.trailer_name || "trailer"}${lc.trailer_color ? ` (${lc.trailer_color})` : ""}`, r.technique_used,
           `${t12(lc.lure_start_time)} – ${lc.lure_end_time ? t12(lc.lure_end_time) : "still open"}`].filter(Boolean).join(" · ")}</div>
-        {fish ? (fish.length ? fish.map((x, i) => <div key={i} className="fishline small">🐟 {fishText(x)}</div>) : <div className="muted small">No fish on this lure.</div>)
+        {fish ? (fish.length ? fish.map((x, i) => <div key={i}><div className="fishline small">🐟 {fishText(x)}</div><PhotoStrip db={db} photos={x.photos} /></div>) : <div className="muted small">No fish on this lure.</div>)
           : <div className="small">{r.fish_caught || 0} fish{r.biggest_fish_lb ? `, biggest ${formatWeightLbOz(Number(r.biggest_fish_lb))}` : ""}</div>}
+        <PhotoStrip db={db} photos={lc.photos} />
         {r.notes && <div className="small">📝 {r.notes}</div>}
       </div>); })}
   </div>;
 }
 
 /* ------------------------------------------------------------------ edit */
-function EditSession({ s, spots, onCancel, onSave }) {
+function EditSession({ s, spots, tackle, onCancel, onSave }) {
   const [date, setDate] = useState(s.date || lakeToday());
   const [legs, setLegs] = useState(() => s.legs.map((leg) => {
     const c = parseConditions(leg.rows[0]);
     return { spot_id: leg.spot_id, spot_name: leg.rows[0].spot_name, segment: leg.segment || "Morning", structure_type: leg.structure_type || STRUCTURE_TYPES[0],
       cond: { ...S.CONDITION_FIELDS, ...Object.fromEntries(LEG_CONDITION_KEYS.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])) }, sources: c.field_sources || {}, changed: [],
       lures: Object.fromEntries(leg.rows.map((r) => { const lc = parseConditions(r); return [r.trip_id, { lure_used: r.lure_used || "", color_used: r.color_used || "", technique_used: r.technique_used || "",
-        notes: r.notes || "", lure_category: lc.lure_category || "", trailer_used: !!lc.trailer_used, trailer_name: lc.trailer_name || "", trailer_color: lc.trailer_color || "",
-        fish: Array.isArray(lc.fish) && lc.source === "spot_session" ? lc.fish : undefined, fish_caught: Number(r.fish_caught) || 0, biggest_fish_lb: r.biggest_fish_lb ? Number(r.biggest_fish_lb) : null }]; })) };
+        notes: r.notes || "", lure_category: lc.lure_category || "", item_id: lc.item_id ?? null, bait_style: lc.bait_style ?? null, trailer_category: lc.trailer_category ?? null, trailer_used: !!lc.trailer_used, trailer_name: lc.trailer_name || "", trailer_color: lc.trailer_color || "",
+        photos: lc.photos || [], fish: Array.isArray(lc.fish) && lc.source === "spot_session" ? lc.fish : undefined, fish_caught: Number(r.fish_caught) || 0, biggest_fish_lb: r.biggest_fish_lb ? Number(r.biggest_fish_lb) : null }]; })) };
   }));
   const [fishEdit, setFishEdit] = useState(null); // {li, tid, i (index | null = new), lure}
+  const [pickFor, setPickFor] = useState(null); // #111: {li, tid} — reselect the lure from the tackle box
   const setLeg = (li, patch) => setLegs((ls) => ls.map((l, j) => (j === li ? { ...l, ...patch } : l)));
   const setLure = (li, tid, patch) => setLegs((ls) => ls.map((l, j) => (j === li ? { ...l, lures: { ...l.lures, [tid]: { ...l.lures[tid], ...patch } } } : l)));
   const spotList = [...(spots || [])].sort((a, b) => a.name.localeCompare(b.name));
@@ -196,7 +199,8 @@ function EditSession({ s, spots, onCancel, onSave }) {
       <p className="muted small">The predicted score stays as it was recorded — editing corrects what you saw, it doesn't re-run the forecast.</p>
       {s.legs[li].rows.map((r) => { const l = e.lures[r.trip_id], pre = `lure-${r.trip_id}`; return (
         <div key={r.trip_id} className="lure-v">
-          <label className="field">Lure<input type="text" id={pre} value={l.lure_used} onChange={(ev) => setLure(li, r.trip_id, { lure_used: ev.target.value })} /></label>
+          <label className="field">Lure<input type="text" id={pre} value={l.lure_used} onChange={(ev) => setLure(li, r.trip_id, { lure_used: ev.target.value, item_id: null })} /></label>
+          {tackle?.inventory?.length > 0 && <button type="button" className="btn" onClick={() => setPickFor({ li, tid: r.trip_id })}>🧰 Pick from the tackle box</button>}
           <div className="two">
             <label className="field">Type / rig<select value={l.lure_category} onChange={(ev) => setLure(li, r.trip_id, { lure_category: ev.target.value })}>
               <option value="">Unspecified</option>{LURE_CATEGORY_OPTIONS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
@@ -209,20 +213,27 @@ function EditSession({ s, spots, onCancel, onSave }) {
             <label className="field">Trailer color<input type="text" value={l.trailer_color} onChange={(ev) => setLure(li, r.trip_id, { trailer_color: ev.target.value })} /></label></div>}
           <label className="field">Notes<textarea rows={2} value={l.notes} onChange={(ev) => setLure(li, r.trip_id, { notes: ev.target.value })} /></label>
           {l.fish ? <div className="field">Fish ({fishTotals(l.fish).fish_caught})
-            {l.fish.map((x, i) => <div key={i} className="fishline small"><span className="grow">🐟 {fishText(x)}</span>
+            {l.fish.map((x, i) => <div key={i} className="fishline small"><span className="grow">🐟 {fishText(x)}{x.photos?.length ? ` · 📷 ${x.photos.length}` : ""}</span>
               <button type="button" className="iconbtn" aria-label="Edit this fish" onClick={() => setFishEdit({ li, tid: r.trip_id, i, lure: { lure_used: l.lure_used } })}><Icon name="edit" size={14} /></button>
               <button type="button" className="iconbtn" aria-label="Remove this fish" onClick={() => setLure(li, r.trip_id, { fish: l.fish.filter((_, j) => j !== i) })}><Icon name="x" size={14} /></button></div>)}
             <button type="button" className="btn" onClick={() => setFishEdit({ li, tid: r.trip_id, i: null, lure: { lure_used: l.lure_used } })}>＋ Add a fish</button></div>
             : <div className="two">
               <NumberBox label="Fish caught" value={l.fish_caught} step={1} min={0} max={200} onChange={(v) => setLure(li, r.trip_id, { fish_caught: v ?? 0 })} />
               <NumberBox label="Biggest (lb)" value={l.biggest_fish_lb} step={0.0625} min={0} max={15} placeholder="—" onChange={(v) => setLure(li, r.trip_id, { biggest_fish_lb: v })} /></div>}
+          {!l.fish && <PhotoField db={tackle?.db} label="Photos" photos={l.photos} onChange={(v) => setLure(li, r.trip_id, { photos: v })} />}
         </div>); })}
     </div>)}
     <div className="two"><button className="btn primary" onClick={save}>Save changes</button><button className="btn" onClick={onCancel}>Cancel</button></div>
-    {fishEdit && <FishSheet lure={fishEdit.lure} initial={fishEdit.i == null ? undefined : legs[fishEdit.li].lures[fishEdit.tid].fish[fishEdit.i]} onClose={() => setFishEdit(null)}
+    <LurePicker open={!!pickFor} title="Which lure was it?" single inventory={tackle?.inventory} db={tackle?.db} trips={tackle?.trips} already={new Set()} onClose={() => setPickFor(null)}
+      onPick={(st) => { const tr = st.trailer || null;
+        setLure(pickFor.li, pickFor.tid, { lure_used: st.label, item_id: st.item_id ?? null, lure_category: st.category || "", bait_style: st.bait_style ?? null, color_used: "",
+          ...(tr ? { trailer_used: true, trailer_name: tr.label, trailer_color: tr.color || "", trailer_category: tr.category ?? null } : {}) });
+        setPickFor(null); }} />
+    {fishEdit && <FishSheet db={tackle?.db} lure={fishEdit.lure} initial={fishEdit.i == null ? undefined : legs[fishEdit.li].lures[fishEdit.tid].fish[fishEdit.i]} onClose={() => setFishEdit(null)}
       onSave={(v) => { const cur = legs[fishEdit.li].lures[fishEdit.tid].fish, old = fishEdit.i == null ? null : cur[fishEdit.i];
         const nf = { ...(old || { count: 1, caught_at: null }), species: v.species === "Other (type in species)" && v.speciesOther.trim() ? v.speciesOther.trim() : v.species,
-          species_other: v.speciesOther || null, weight_lb: v.weightLb, length_in: v.lengthIn, hit_types: v.hitTypes, retrieve_style: v.retrieveStyle, retrieve_speed: v.retrieveSpeed };
+          species_other: v.speciesOther || null, weight_lb: v.weightLb, length_in: v.lengthIn, hit_types: v.hitTypes, retrieve_style: v.retrieveStyle, retrieve_speed: v.retrieveSpeed,
+          photos: v.photos?.length ? v.photos : undefined };
         setLure(fishEdit.li, fishEdit.tid, { fish: fishEdit.i == null ? [...cur, nf] : cur.map((x, j) => (j === fishEdit.i ? nf : x)) }); setFishEdit(null); }} />}
   </div>;
 }

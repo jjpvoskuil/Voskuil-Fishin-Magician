@@ -384,6 +384,27 @@ backups (private repo, twice weekly), make_restore.py, cutover.
   Today's date is missing from the archive until tomorrow (note says so). Not tested against the real API from the
   sandbox (blocked) — mocked in Playwright; confirm on the phone.
 
+## Punch list 12-27 (Matthew's #106/#108/#110/#111 + John's fish photos)
+- #108 My Stats Overall: "Fish / day" + "Days with fish" tiles (groupstats acc days/dayHit = angler-days date|owner;
+  statTiles(s, {byDay, everyone}); StatDetail props byDay/everyone; only on My Stats Overall).
+- #110 Session setup Time of day = select ("Now — X" auto, or a segment with its times); draft.segment; conditions
+  defaults + score use the middle of the picked window (segAt); rows get that segment; cleared after Start.
+- #111 Trip History edit: "🧰 Pick from the tackle box" per lure → LurePicker (title/single props: "Use", Cancel;
+  RigSheet verb "Use") → sets lure_used (label), item_id, lure_category (rig), bait_style, trailer*, clears color_used.
+  applyLegEdit now writes item_id / bait_style / trailer_category (+ test).
+- #106 Map: with 〰️ on + "Today", the lake bottom that's dry at today's USGS level is painted tan over the photo
+  (`lib/drymask.js` + test; data `web/public/depth/bottom.png` + bottom.json = bottom elevation on a lat/lon grid
+  ~11 m, gray=(e−440)×2, alpha=lake; written by tools/build_contours.py write_bottom_png, run 12-27 — copy only
+  bottom.* from depth-build; contours.json/suggestions.json there differ trivially and were NOT recopied). Hint line
+  shows "tan = dry today (~N acres)". At 492.8 ft ≈ 3,140 acres water / 1,960 dry of 5,100 in the bbox.
+  A true current satellite photo isn't available at useful resolution (NAIP/Esri are fixed dates).
+- Fish photos (John 12-27): `FishPhotos.jsx` (PhotoField / PhotoStrip / usePhotoUrls). Log-a-fish sheet (Session +
+  History edit) has "📷 Add a photo" (file input accept image/* → iPhone camera or library), shrunk by lib/photo.js,
+  uploaded at once by db.uploadFishPhoto → bucket fm-lures `fish/<yyyymmdd>-<rnd>.jpg` + `_thumb.jpg` (existing
+  policies cover any folder; nightly backup copies the whole bucket). Stored on the fish: photos [{path, thumb}];
+  old count-only rows get conditions.photos via History edit. History view shows thumbnails, tap = full size; Live
+  catch line shows 📷. Removing a photo only drops the reference (file stays in Storage).
+
 ## Map photo + depth reference (John 11-14 evening)
 - Esri World Imagery here shows Nolin drawn down; depth lines were drawn only below TODAY's level (504.7 ft on 11-14),
   so the 504–515 lidar lines were hidden and lines started at today's edge. Now: default photo = USGS The National Map

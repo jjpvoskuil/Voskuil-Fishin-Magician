@@ -130,10 +130,10 @@ export function withFish(row, fish) {
 export const retireRow = (row, at) => ({ ...row, conditions: { ...row.conditions, lure_end_time: hhmmss(at) } });
 export const endRows = (rows, at) => rows.map((r) => ({ ...r, conditions: { ...r.conditions, session_end_time: hhmmss(at), lure_end_time: r.conditions.lure_end_time || hhmmss(at) } }));
 
-export function newFish({ species, speciesOther = "", weightLb = null, lengthIn = null, hitTypes = [], retrieveStyle = null, retrieveSpeed = null, at }) {
+export function newFish({ species, speciesOther = "", weightLb = null, lengthIn = null, hitTypes = [], retrieveStyle = null, retrieveSpeed = null, photos = [], at }) {
   const sp = species === "Other (type in species)" && speciesOther.trim() ? speciesOther.trim() : species;
   return { species: sp, species_other: speciesOther || null, count: 1, weight_lb: weightLb || null, length_in: lengthIn || null, hit_types: hitTypes,
-    retrieve_speed: retrieveSpeed, retrieve_style: retrieveStyle, caught_at: hhmmss(at) };
+    retrieve_speed: retrieveSpeed, retrieve_style: retrieveStyle, caught_at: hhmmss(at), ...(photos?.length ? { photos } : {}) };
 }
 
 /** Group spot-session rows into sessions (old _session_group_key). */

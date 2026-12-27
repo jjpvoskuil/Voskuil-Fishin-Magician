@@ -20,7 +20,7 @@ import { useLakeCtx } from "./WhereReport.jsx";
 import { formatWeightLbOz } from "./lib/leaderboard.js";
 import { windMphForBand } from "./lib/onwater.js";
 import { dateOf, isoNaive, parseIso, pyFixed } from "./lib/py.js";
-import { segmentTimeRanges } from "./lib/scoring.js";
+import { SEGMENTS, segmentTimeRanges } from "./lib/scoring.js";
 import * as S from "./lib/session.js";
 import { durationText } from "./lib/session.js";
 import { lakeNowNaive, lakeToday } from "./lib/weather.js";
@@ -34,7 +34,7 @@ const noElectronics = (on, wd, c) => (on ? c : { values: { ...c.values, water_te
 const STRUCT = (spot) => LOCATION_TYPE_TO_STRUCTURE_TYPE[spot?.location_type] || "Main-lake point";
 const t12 = (hms) => { if (!hms) return "?"; const [h, m] = hms.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const fishLine = (f) => [f.caught_at ? t12(f.caught_at) : null, f.count > 1 ? `${f.count} × ${f.species}` : f.species, f.weight_lb ? formatWeightLbOz(f.weight_lb) : null,
-  f.length_in ? `${f.length_in} in` : null, (f.hit_types || []).join(", ") || null, [f.retrieve_speed, f.retrieve_style].filter(Boolean).join(" / ") || null].filter(Boolean).join(" · ");
+  f.length_in ? `${f.length_in} in` : null, (f.hit_types || []).join(", ") || null, [f.retrieve_speed, f.retrieve_style].filter(Boolean).join(" / ") || null, f.photos?.length ? "📷" : null].filter(Boolean).join(" · ");
 const spotMeta = (s) => [s.location_type, (s.bottom_structure || "").split("|").filter(Boolean).join(", "), s.main_depth_ft && `main area ${s.main_depth_ft} ft`,
   s.transition_depth_ft && `transition ${s.transition_depth_ft} ft (${s.transition_grade || ""})`].filter(Boolean).join(" · ");
 
@@ -96,7 +96,12 @@ function Setup({ bundle, weights, locAdj, lures, spots, trips, water, waterLog, 
   const date = draft.date && draft.date <= today ? draft.date : today;
   const now = lakeNowNaive(), at = parseIso(`${date}T${dateOf(now) === date ? new Date(now / 1000).toISOString().slice(11, 19) : "12:00:00"}`);
   const segRanges = segmentTimeRanges(bundle, date);
-  const segment = S.guessSegment(date === today ? now : at, segRanges);
+  const autoSegment = S.guessSegment(date === today ? now : at, segRanges);
+  // #110 (Matthew 12-23): pick the time of day when logging late; conditions + score then use the middle of that window
+  const segPick = SEGMENTS.includes(draft.segment) ? draft.segment : null;
+  const segment = segPick || autoSegment;
+  const segAt = segPick && segRanges?.[segPick] ? Math.round((segRanges[segPick][0] + segRanges[segPick][1]) / 2) : null;
+  const when = segAt ?? (date === today ? now : at);
 
   // pick the nearest saved spot by GPS once, unless you already chose one
   const asked = useRef(false);
@@ -114,11 +119,11 @@ function Setup({ bundle, weights, locAdj, lures, spots, trips, water, waterLog, 
   const spot = partnerCond ? sorted.find((s) => s.spot_id === partnerCond.spot_id) || { spot_id: partnerCond.spot_id, name: partnerCond.spot_name, location_type: null }
     : sorted.find((s) => s.spot_id === draft.spot_id) || null;
 
-  const cond = useMemo(() => noElectronics(electronics, S.weatherDefaults(bundle, date, date === today ? now : at), S.mergeConditions(S.weatherDefaults(bundle, date, date === today ? now : at), corpsConditions(date, spot), S.sharedWaterConditions(trips, date),
+  const cond = useMemo(() => noElectronics(electronics, S.weatherDefaults(bundle, date, when), S.mergeConditions(S.weatherDefaults(bundle, date, when), corpsConditions(date, spot), S.sharedWaterConditions(trips, date),
     partnerCond ? { values: partnerCond.values, sources: Object.fromEntries(Object.keys(partnerCond.values).map((k) => [k, `shared:${partner.angler || "partner"}`])) } : { values: {}, sources: {} },
     { values: draft.cond || {}, sources: Object.fromEntries(Object.keys(draft.cond || {}).map((k) => [k, "you"])) })), [bundle, date, trips, draft.cond, partnerCond, electronics, spot]);
-  const scoring = useMemo(() => (spot ? S.computeScoring(cond.values, date, bundle, date === today ? now : at, segment, { spotId: spot.spot_id, locAdj, weights }) : null),
-    [spot, cond, date, bundle, segment, locAdj, weights]);
+  const scoring = useMemo(() => (spot ? S.computeScoring(cond.values, date, bundle, when, segment, { spotId: spot.spot_id, locAdj, weights }) : null),
+    [spot, cond, date, bundle, segment, locAdj, weights, when]);
   const ox = useMemo(() => (spot ? lureOxygenLimit(date, water?.profile, spot) : null), [date, water?.profile, spot]);
   const lakeCtx = useLakeCtx(waterLog);
   const entered = cond.sources?.fish_depth_ft === "default" ? null : cond.values.fish_depth_ft || null; // 8 ft = the form's default
@@ -140,15 +145,15 @@ function Setup({ bundle, weights, locAdj, lures, spots, trips, water, waterLog, 
   const todaysHere = (trips || []).filter((t) => spot && t.spot_id === spot.spot_id && t.trip_date === date);
 
   const start = () => {
-    const startAt = lakeNowNaive(), startDate = date, seg = date === today ? S.guessSegment(startAt, segmentTimeRanges(bundle, date)) : segment;
-    const sc = S.computeScoring(cond.values, startDate, bundle, date === today ? startAt : at, seg, { spotId: spot.spot_id, locAdj, weights });
+    const startAt = lakeNowNaive(), startDate = date, seg = segPick || (date === today ? S.guessSegment(startAt, segmentTimeRanges(bundle, date)) : segment);
+    const sc = S.computeScoring(cond.values, startDate, bundle, segAt ?? (date === today ? startAt : at), seg, { spotId: spot.spot_id, locAdj, weights });
     const base = { ...S.baseConditions(cond.values, cond.sources, sc, new Date(startAt / 1000).toISOString().slice(11, 19), seg, me.name), spot_source: draft.spot_source || "picked",
       predicted_breakdown: sc.score.breakdown, electronics, ...(partnerCond ? { spot_source: "shared", group_id: partnerCond.group_id && !partnerCond.group_id.startsWith("solo:") ? partnerCond.group_id : partnerCond.session_id } : {}),
       // joining without changing anything keeps the partner's timestamp, so their phone has nothing new to follow
       conditions_set_at: partnerCond && !Object.keys(draft.cond || {}).length ? partnerCond.set_at : isoNaive(startAt) };
     const session = { id: S.newTripId(), date: startDate };
     const rows = pending.map((l) => S.lureRow({ base, lure: l, at: startAt, session, spot, structure: STRUCT(spot), clarity: sc.water_clarity, segment: seg, predicted: sc.score.score, owner: me.email }));
-    writeDraft({ spot_id: spot.spot_id, cond: partnerCond ? undefined : draft.cond }); // keep the spot + your readings for next time, clear the lures
+    writeDraft({ spot_id: spot.spot_id, cond: partnerCond ? undefined : draft.cond }); // keep the spot + your readings for next time, clear the lures + time of day
     setDraftState(readDraft());
     onStart(rows);
   };
@@ -180,7 +185,12 @@ function Setup({ bundle, weights, locAdj, lures, spots, trips, water, waterLog, 
             {spot && <p className="muted small">{spotMeta(spot) || "No saved details for this spot yet."}</p>}
             {/* stacked: iPhone's date box won't shrink to half width and ran over the time of day (John 11-11) */}
             <label className="field">Date<input type="date" value={date} max={today} onChange={(e) => setDraft({ date: e.target.value || today })} /></label>
-            <div className="field">Time of day<div className="static">{segment}{segRanges?.[segment] && <span className="muted small"> {fmtTime(segRanges[segment][0])}–{fmtTime(segRanges[segment][1])}</span>}</div></div>
+            <label className="field">Time of day
+              <select value={segPick || ""} onChange={(e) => setDraft({ segment: e.target.value || undefined })}>
+                <option value="">{date === today ? "Now" : "Automatic"} — {autoSegment}</option>
+                {SEGMENTS.map((n) => <option key={n} value={n}>{n}{segRanges?.[n] ? ` (${fmtTime(segRanges[n][0])}–${fmtTime(segRanges[n][1])})` : ""}</option>)}
+              </select></label>
+            {segPick && segPick !== autoSegment && <p className="muted small">Logging this as {segPick} — conditions and the score use that part of the day.</p>}
             {date !== today && <p className="muted small">Logging a past session — pressure trend and solunar timing may fall back to their no-data defaults outside the forecast window.</p>}
             {todaysHere.length > 0 && <p className="muted small">📋 Already logged here on {date}: {todaysHere.map((t) => `${t.lure_used || "unknown lure"} (${t.fish_caught || 0} fish)`).join(", ")}</p>}
           </>}
@@ -346,7 +356,7 @@ function Live({ rows, setRows, bundle, weights, locAdj, lures, spots, trips, wat
     </div>
     <div className="dock dock2"><button className="btn primary big" onClick={() => setConfirm({ text: `End this session? ${totalFish} fish will be saved.`, ok: "End session", run: end })}>■ End session</button>
       <button className="btn danger" onClick={() => setConfirm({ text: "Cancel this session? Everything logged in it (lures and fish) will be deleted. This can't be undone.", ok: "Delete session", danger: true, run: () => onCancel(rows.map((r) => r.trip_id)) })}>Cancel</button></div>
-    <FishSheet lure={fishFor} onClose={() => setFishFor(null)} onSave={(f) => logFish(fishFor, f)} />
+    <FishSheet lure={fishFor} db={db} onClose={() => setFishFor(null)} onSave={(f) => logFish(fishFor, f)} />
     <AddLureSheet db={db} me={me} water={water} waterLog={waterLog} spots={spots} open={picker} onClose={() => setPicker(false)} lures={lures} trips={trips} base={base} current={current} bundle={bundle} weights={weights} locAdj={locAdj} onAdd={addLure} openIds={new Set(open.map((r) => r.conditions.item_id).filter(Boolean))} />
     <MoveSheet open={moving} onClose={() => setMoving(false)} rows={rows} setRows={setRows} base={base} current={current} spots={spots} bundle={bundle} weights={weights} locAdj={locAdj} me={me} toast={toast} />
     <Sheet open={!!confirm} title="Are you sure?" onClose={() => setConfirm(null)}>

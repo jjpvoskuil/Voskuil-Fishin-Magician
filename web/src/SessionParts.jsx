@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Icon from "./Icon.jsx";
 import { NumberBox } from "./LakeSetup.jsx";
 import { Sheet } from "./ui.jsx";
+import { PhotoField } from "./FishPhotos.jsx";
 import { FORAGE_OPTIONS } from "./lib/lures.js";
 import { LIGHT_CONDITIONS, LIGHT_CONDITION_INFO, PRECIPITATION_OPTIONS, STAIN_COLOR_OPTIONS, WIND_BANDS, WIND_BAND_LABELS, WIND_DIRECTIONS,
   visibilityBand, waterTempBand } from "./lib/onwater.js";
@@ -98,7 +99,7 @@ const inStock = (i) => Number(i.quantity) > 0 || i.quantity === "" || i.quantity
 const byLabel = (a, b) => itemLabel(a).localeCompare(itemLabel(b));
 
 /** Search the tackle box and pick lures (type + color filters, John 11-11); asks about a trailer for lures that take one. */
-export function LurePicker({ open, onClose, inventory, onPick, already, db, trips }) {
+export function LurePicker({ open, onClose, inventory, onPick, already, db, trips, title = "Add from your tackle box", single = false }) {
   const [q, setQ] = useState("");
   const [type, setType] = useState(""), [color, setColor] = useState("");
   const [trailerFor, setTrailerFor] = useState(null);
@@ -119,28 +120,28 @@ export function LurePicker({ open, onClose, inventory, onPick, already, db, trip
   const chips = (label, opts, val, set) => opts.length > 1 && <div className="lp-filter"><span className="muted small b">{label}</span>
     <div className="lp-chips">{["", ...opts].map((o) => <button key={o || "all"} className={`chip ${val === o ? "on" : ""}`} aria-pressed={val === o} onClick={() => set(o)}>{o || "All"}</button>)}</div></div>;
   return <>
-    <Sheet open={open && !trailerFor && !rigFor} title="Add from your tackle box" onClose={onClose}>
+    <Sheet open={open && !trailerFor && !rigFor} title={title} onClose={onClose}>
       <label className="field" style={{ paddingTop: 10 }}>Search<input type="text" value={q} placeholder="brand, name, color or type" onChange={(e) => setQ(e.target.value)} /></label>
       {chips("Type", types, type, (v) => { setType(v); if (v && color && !stock.some((i) => inTypeFamily(i, v) && inColorFamily(i, color))) setColor(""); })}
       {chips("Color", colors, color, setColor)}
       <div className="pick-list">
         {list.map((it) => { const added = already?.has(it.item_id); return (
           <LureRow key={it.item_id} it={it} urls={urls} disabled={added} onClick={() => pick(it)}
-            right={<span className={added ? "muted small" : "pill"}>{added ? "added" : "+ Add"}</span>} />); })}
+            right={<span className={added ? "muted small" : "pill"}>{added ? "added" : single ? "Use" : "+ Add"}</span>} />); })}
         {!list.length && <p className="muted" style={{ padding: "0 12px" }}>Nothing matches{type || color ? " — try All" : ""}.</p>}
         <button className="row" onClick={() => { const label = q.trim(); if (label) pick({ item_id: null, brand: "", description: label, category: null }); }} disabled={!q.trim()}>
           <span className="grow">Not in the tackle box? Add "{q.trim() || "…"}" as typed</span><Icon name="plus" size={18} /></button>
       </div>
-      <button className="btn primary wide" style={{ marginTop: 10 }} onClick={onClose}>Done</button>
+      <button className="btn primary wide" style={{ marginTop: 10 }} onClick={onClose}>{single ? "Cancel" : "Done"}</button>
     </Sheet>
     <TrailerSheet db={db} stub={trailerFor} inventory={inventory} onClose={() => setTrailerFor(null)} onDone={(s) => { setTrailerFor(null); onPick(s); }} />
-    <RigSheet ask={rigFor} onClose={() => setRigFor(null)} onDone={(s) => { setRigFor(null); onPick(s); }} />
+    <RigSheet ask={rigFor} verb={single ? "Use" : "Add"} onClose={() => setRigFor(null)} onDone={(s) => { setRigFor(null); onPick(s); }} />
   </>;
 }
 
 /** After picking a soft plastic (#103): how is it rigged? Preselects how it was rigged last time (else the style's
  *  usual rig). The rig becomes the lure row's lure_category — what the picks and reports learn from. */
-export function RigSheet({ ask, onClose, onDone }) {
+export function RigSheet({ ask, onClose, onDone, verb = "Add" }) {
   const [rig, setRig] = useState(null);
   useEffect(() => { setRig(ask?.rig || null); }, [ask]);
   if (!ask) return null;
@@ -152,7 +153,7 @@ export function RigSheet({ ask, onClose, onDone }) {
         <div className="chips rig-chips" role="radiogroup" aria-label="Rig">
           {RIGS.map((r) => <button type="button" key={r.id} className={`chip ${rig === r.id ? "on" : ""}`} aria-pressed={rig === r.id} onClick={() => setRig(r.id)}>{r.name}</button>)}
         </div>
-        <button className="btn primary wide big" onClick={done}>Add — {RIGS.find((r) => r.id === rig)?.name || "rigged"}</button>
+        <button className="btn primary wide big" onClick={done}>{verb} — {RIGS.find((r) => r.id === rig)?.name || "rigged"}</button>
         <p className="muted small" style={{ margin: 0 }}>You can change the rig later on the lure's card.</p>
       </div>
     </Sheet>
@@ -205,10 +206,10 @@ const LAST = "fm.lastFish";
 const lbOz = (w) => { if (!w) return ["", ""]; if (w >= 10.5) return ["10+", ""]; let lb = Math.floor(w), oz = Math.round((w - lb) * 16); if (oz === 16) { lb += 1; oz = 0; } return [String(lb), String(oz)]; };
 const lenSel = (l) => (!l ? "" : l < 12 ? "<12" : l > 26 ? "26+" : String(Math.round(l)));
 
-export function FishSheet({ lure, onClose, onSave, initial }) {
-  return lure ? <FishForm key={initial ? JSON.stringify(initial) : "new"} lure={lure} onClose={onClose} onSave={onSave} initial={initial} /> : null;
+export function FishSheet({ lure, onClose, onSave, initial, db }) {
+  return lure ? <FishForm key={initial ? JSON.stringify(initial) : "new"} lure={lure} onClose={onClose} onSave={onSave} initial={initial} db={db} /> : null;
 }
-function FishForm({ lure, onClose, onSave, initial }) {
+function FishForm({ lure, onClose, onSave, initial, db }) {
   const last = (() => { try { return JSON.parse(localStorage.getItem(LAST)) || {}; } catch { return {}; } })();
   const known = initial && FISH_SPECIES_OPTIONS.includes(initial.species);
   const [species, setSpecies] = useState(initial ? (known ? initial.species : "Other (type in species)") : last.species || "Largemouth Bass");
@@ -217,18 +218,20 @@ function FishForm({ lure, onClose, onSave, initial }) {
   const [lb, setLb] = useState(w0[0]), [oz, setOz] = useState(w0[1]), [len, setLen] = useState(l0);
   const [hits, setHits] = useState(initial?.hit_types || []);
   const [style, setStyle] = useState(initial ? initial.retrieve_style || "" : last.style || ""), [speed, setSpeed] = useState(initial ? initial.retrieve_speed || "" : last.speed || "Medium");
+  const [photos, setPhotos] = useState(initial?.photos || []), [uploading, setUploading] = useState(false);
   const save = () => {
+    if (uploading) return;
     const weighed = lb !== "" || oz !== "";
     if (!initial) try { localStorage.setItem(LAST, JSON.stringify({ species, style, speed })); } catch { /* ignore */ }
     // in edit mode an untouched weight/length keeps its exact stored value (dropdowns are whole oz / whole inches)
     const weightLb = initial && lb === w0[0] && oz === w0[1] ? initial.weight_lb ?? null : weighed ? weightLbForDropdown(lb === "" ? 0 : lb, oz === "" ? 0 : oz) : null;
     const lengthIn = initial && len === l0 ? initial.length_in ?? null : len === "" ? null : lengthInForDropdown(len === "<12" || len === "26+" ? len : Number(len));
-    onSave({ species, speciesOther: other, weightLb, lengthIn, hitTypes: hits, retrieveStyle: style || null, retrieveSpeed: speed || null });
+    onSave({ species, speciesOther: other, weightLb, lengthIn, hitTypes: hits, retrieveStyle: style || null, retrieveSpeed: speed || null, photos });
   };
   return (
     <Sheet open title={`${initial ? "Edit fish" : "Log a fish"} · ${lure.lure_used}`} onClose={onClose}>
       <div className="setup">
-        <button className="btn primary wide big" onClick={save}>{initial ? "Save changes" : "Save fish"}</button>
+        <button className="btn primary wide big" disabled={uploading} onClick={save}>{uploading ? "Saving the photo…" : initial ? "Save changes" : "Save fish"}</button>
         <div className="field">Species
           <div className="chips">{FISH_SPECIES_OPTIONS.map((s) => <button type="button" key={s} className={`chip ${species === s ? "on" : ""}`} aria-pressed={species === s} onClick={() => setSpecies(s)}>{s.replace(" (type in species)", "…")}</button>)}</div>
         </div>
@@ -243,7 +246,8 @@ function FishForm({ lure, onClose, onSave, initial }) {
         </div>
         <label className="field">Retrieve<select value={style} onChange={(e) => setStyle(e.target.value)}><option value="">—</option>{RETRIEVE_STYLE_OPTIONS.map((o) => <option key={o}>{o}</option>)}</select></label>
         <div className="field">Speed<div className="seg">{RETRIEVE_SPEED_OPTIONS.map((o) => <button type="button" key={o} className={speed === o ? "on" : ""} onClick={() => setSpeed(o)}>{o}</button>)}</div></div>
-        <p className="muted small">Only the species is needed — weight, length and the rest are optional.</p>
+        {db?.uploadFishPhoto && <PhotoField db={db} photos={photos} onChange={setPhotos} onBusy={setUploading} />}
+        <p className="muted small">Only the species is needed — weight, length, photo and the rest are optional.</p>
       </div>
     </Sheet>
   );

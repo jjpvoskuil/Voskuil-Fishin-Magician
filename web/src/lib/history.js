@@ -77,7 +77,8 @@ export function fishTotals(fish) {
 
 /** Apply a leg edit to each of its rows. edit = {segment, spot_id, spot_name, structure_type, cond (shared values),
  *  changed (fields you changed), lures: {trip_id: {lure_used, color_used, technique_used, notes, lure_category,
- *  trailer_used, trailer_name, trailer_color, fish | fish_caught+biggest_fish_lb}}}. Predicted score stays as recorded. */
+ *  trailer_used, trailer_name, trailer_color, trailer_category, item_id, bait_style (#111: picked from the tackle box),
+ *  fish | fish_caught+biggest_fish_lb}}}. Predicted score stays as recorded. */
 export function applyLegEdit(rows, edit, date) {
   const clarity = resolveWaterClarity(edit.cond.secchi_ft ?? 2.5, edit.cond.stain_color, !!edit.cond.stirred_up);
   return rows.map((r) => {
@@ -86,7 +87,10 @@ export function applyLegEdit(rows, edit, date) {
     const cond = { ...c, ...edit.cond, field_sources: Object.keys(sources).length ? sources : c.field_sources,
       lure_category: le.lure_category !== undefined ? le.lure_category : c.lure_category,
       trailer_used: le.trailer_used ?? c.trailer_used, trailer_name: le.trailer_used === false ? null : le.trailer_name ?? c.trailer_name,
-      trailer_color: le.trailer_used === false ? null : le.trailer_color ?? c.trailer_color };
+      trailer_color: le.trailer_used === false ? null : le.trailer_color ?? c.trailer_color,
+      trailer_category: le.trailer_used === false ? null : le.trailer_category !== undefined ? le.trailer_category : c.trailer_category,
+      item_id: le.item_id !== undefined ? le.item_id : c.item_id, bait_style: le.bait_style !== undefined ? le.bait_style : c.bait_style };
+    if (le.photos !== undefined) { if (le.photos.length) cond.photos = le.photos; else delete cond.photos; } // fish photos on count-only rows (12-27)
     const structured = Array.isArray(c.fish) && c.source === "spot_session";
     let totals = { fish_caught: r.fish_caught, biggest_fish_lb: r.biggest_fish_lb };
     if (structured && le.fish) { cond.fish = le.fish; totals = fishTotals(le.fish); }

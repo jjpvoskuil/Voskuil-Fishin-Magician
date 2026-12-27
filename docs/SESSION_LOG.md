@@ -102,3 +102,10 @@
 ## 2026-12-01 (evening) — Lake Data page
 - John asked for a More page housing the raw Corps data + history charts. Built More → Lake Data (5 tabs, 14 charts,
   raw tables, Excel download); data files in web/public/lakedata (lazy-loaded), live CWMS top-up. 88 tests pass.
+
+## 2026-12-27 — punch list #106/#108/#110/#111 + fish photos
+- Closed in code: #108 fish/day + days-with-fish, #110 time-of-day picker at session start, #111 reselect lure from
+  tackle box in History edit, #106 dry-lakebed tint at today's level (new bottom.png from the lidar workflow).
+- New: fish photos on catches and in History edit (private bucket, fish/ folder). 91 tests pass.
+- John/Matthew to mark #106/#108/#110/#111 Done in the Punch list (sandbox can't reach Supabase). #30 stays someday.
+- web/tools/session_flow.py is stale since #103 (Roboworm now opens the rig sheet) — fix when next touched.

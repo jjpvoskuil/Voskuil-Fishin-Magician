@@ -144,7 +144,7 @@ export default function App() {
           try { const d = JSON.parse(localStorage.getItem("fm.sessionDraft") || "{}"); localStorage.setItem("fm.sessionDraft", JSON.stringify({ ...d, spot_id: spotId, spot_source: "map", together: null })); } catch { /* ignore */ }
           onTab("session"); }} />
       <MoreScreen {...common} active={tab === "more" && !page} onSignOut={signOut} onOpen={setPage} />
-      <HistoryScreen {...common} active={tab === "more" && page === "history"} trips={trips} spots={spots.items} outbox={outbox} reloadTrips={reloadTrips} onBack={() => setPage(null)} />
+      <HistoryScreen {...common} active={tab === "more" && page === "history"} trips={trips} spots={spots.items} lures={lures.items} outbox={outbox} reloadTrips={reloadTrips} onBack={() => setPage(null)} />
       <TackleScreen {...common} active={tab === "more" && page === "tackle"} trips={trips} lures={lures.items} reloadLures={lures.reload} onBack={() => setPage(null)} />
       <LeaderboardScreen {...common} active={tab === "more" && page === "leaderboard"} trips={trips} spots={spots.items} onBack={() => setPage(null)} />
       <MyStatsScreen {...common} active={tab === "more" && page === "mystats"} trips={trips} spots={spots.items} onBack={() => setPage(null)} />
